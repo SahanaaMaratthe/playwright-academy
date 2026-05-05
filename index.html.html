@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PlaywrightAcademy</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Syne:wght@400;600;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0e1a;--bg2:#111827;--bg3:#1a2234;--bg4:#222d42;
+  --accent:#00d4aa;--accent2:#7c6aff;--accent3:#ff6b6b;--accent4:#ffd166;
+  --text:#e8eaf2;--text2:#8892aa;--text3:#4a5568;
+  --border:#1e2a3d;--border2:#2a3a55;
+  --green:#00d4aa;--purple:#7c6aff;--red:#ff6b6b;--yellow:#ffd166;--blue:#4fa3e8;
+  --mono:'JetBrains Mono',monospace;--sans:'Inter',sans-serif;--display:'Syne',sans-serif;
+  --radius:12px;--radius-sm:8px;
+}
+html{font-size:14px;scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+
+/* ── SCANLINE OVERLAY ── */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,212,170,.012) 2px,rgba(0,212,170,.012) 4px);pointer-events:none;z-index:9999}
+
+/* ── LAYOUT ── */
+.shell{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{padding:24px 20px 16px;border-bottom:1px solid var(--border)}
+.brand-logo{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.brand-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.brand-name{font-family:var(--display);font-size:18px;font-weight:800;color:var(--text)}
+.brand-name span{color:var(--accent)}
+.brand-tag{font-size:10px;color:var(--text2);letter-spacing:.08em;text-transform:uppercase}
+.progress-bar-wrap{margin-top:12px}
+.progress-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:6px}
+.progress-track{height:4px;background:var(--border2);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:2px;transition:width .6s ease}
+
+.nav{padding:12px 0;flex:1}
+.nav-section{margin-bottom:4px}
+.nav-section-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;padding:10px 20px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;transition:all .2s;border-left:2px solid transparent;font-size:13px;color:var(--text2)}
+.nav-item:hover{background:var(--bg3);color:var(--text);border-left-color:var(--border2)}
+.nav-item.active{background:rgba(0,212,170,.08);color:var(--accent);border-left-color:var(--accent)}
+.nav-item.done .nav-dot{background:var(--accent)!important}
+.nav-dot{width:7px;height:7px;border-radius:50%;background:var(--border2);flex-shrink:0;transition:background .3s}
+.nav-item.active .nav-dot{background:var(--accent)}
+.nav-badge{margin-left:auto;font-size:10px;padding:2px 7px;border-radius:20px;font-weight:600}
+.badge-new{background:rgba(124,106,255,.2);color:var(--accent2)}
+.badge-hot{background:rgba(255,107,107,.2);color:var(--red)}
+.badge-api{background:rgba(79,163,232,.2);color:var(--blue)}
+
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border)}
+.streak{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+.streak-fire{font-size:16px}
+
+/* ── MAIN ── */
+.main{display:flex;flex-direction:column;min-height:100vh}
+
+/* ── TOP BAR ── */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100}
+.topbar-title{font-family:var(--display);font-size:17px;font-weight:800;color:var(--text);flex:1}
+.topbar-title span{color:var(--accent)}
+.topbar-actions{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius-sm);font-size:12px;font-weight:500;cursor:pointer;border:none;transition:all .2s;font-family:var(--sans)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:hover{background:var(--bg3);color:var(--text);border-color:var(--border2)}
+.btn-accent{background:var(--accent);color:var(--bg);font-weight:600}
+.btn-accent:hover{opacity:.88}
+.btn-purple{background:rgba(124,106,255,.15);color:var(--accent2);border:1px solid rgba(124,106,255,.3)}
+.btn-purple:hover{background:rgba(124,106,255,.25)}
+.btn-red{background:rgba(255,107,107,.15);color:var(--red);border:1px solid rgba(255,107,107,.3)}
+.btn-red:hover{background:rgba(255,107,107,.25)}
+
+/* ── CONTENT ── */
+.content{flex:1;padding:28px;max-width:900px}
+
+/* ── PANELS ── */
+.panel{display:none}
+.panel.active{display:block}
+
+/* ── HERO ── */
+.hero{background:var(--bg3);border:1px solid var(--border2);border-radius:16px;padding:32px;margin-bottom:24px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(0,212,170,.15),transparent 70%);pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-60px;left:40px;width:160px;height:160px;background:radial-gradient(circle,rgba(124,106,255,.12),transparent 70%);pointer-events:none}
+.hero-kicker{font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;font-weight:600}
+.hero-title{font-family:var(--display);font-size:26px;font-weight:800;color:var(--text);line-height:1.2;margin-bottom:10px}
+.hero-title em{color:var(--accent);font-style:normal}
+.hero-sub{font-size:14px;color:var(--text2);line-height:1.7;max-width:540px;margin-bottom:20px}
+.hero-stats{display:flex;gap:24px}
+.stat{text-align:center}
+.stat-num{font-family:var(--display);font-size:22px;font-weight:800;color:var(--accent)}
+.stat-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.07em}
+
+/* ── MODULE CARDS ── */
+.module-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:24px}
+.module-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);padding:20px;cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.module-card:hover{border-color:var(--accent);transform:translateY(-2px);background:var(--bg4)}
+.module-card.locked{opacity:.5;cursor:not-allowed}
+.module-card.locked:hover{transform:none;border-color:var(--border)}
+.module-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:var(--radius) var(--radius) 0 0}
+.module-card.ui::before{background:linear-gradient(90deg,var(--accent),var(--blue))}
+.module-card.api::before{background:linear-gradient(90deg,var(--blue),var(--accent2))}
+.module-card.bdd::before{background:linear-gradient(90deg,var(--accent2),var(--red))}
+.module-card.ts::before{background:linear-gradient(90deg,var(--blue),var(--accent))}
+.module-card.adv::before{background:linear-gradient(90deg,var(--yellow),var(--red))}
+.mc-icon{font-size:20px;margin-bottom:10px}
+.mc-title{font-family:var(--display);font-size:15px;font-weight:700;color:var(--text);margin-bottom:5px}
+.mc-desc{font-size:12px;color:var(--text2);line-height:1.5;margin-bottom:12px}
+.mc-meta{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text3)}
+.mc-tag{padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600}
+.tag-ui{background:rgba(0,212,170,.12);color:var(--accent)}
+.tag-api{background:rgba(79,163,232,.12);color:var(--blue)}
+.tag-bdd{background:rgba(124,106,255,.12);color:var(--accent2)}
+.tag-ts{background:rgba(255,209,102,.12);color:var(--yellow)}
+.tag-adv{background:rgba(255,107,107,.12);color:var(--red)}
+
+/* ── LESSON ── */
+.lesson-header{margin-bottom:20px}
+.lesson-breadcrumb{font-size:11px;color:var(--text3);margin-bottom:8px}
+.lesson-breadcrumb span{color:var(--accent);cursor:pointer}
+.lesson-breadcrumb span:hover{text-decoration:underline}
+.lesson-title{font-family:var(--display);font-size:22px;font-weight:800;color:var(--text);margin-bottom:6px}
+.lesson-meta{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--text2)}
+.lesson-body{display:flex;flex-direction:column;gap:16px}
+.section-block{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.section-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;padding:10px 16px 0;font-weight:600}
+.section-label.concept{color:var(--accent)}
+.section-label.code{color:var(--accent2)}
+.section-label.tip{color:var(--yellow)}
+.section-label.try{color:var(--red)}
+.section-text{padding:8px 16px 14px;font-size:13px;color:var(--text2);line-height:1.75}
+.section-text strong{color:var(--text);font-weight:500}
+.section-text code{font-family:var(--mono);background:rgba(0,212,170,.1);color:var(--accent);padding:1px 5px;border-radius:4px;font-size:12px}
+
+/* ── CODE BLOCK ── */
+.code-block{margin:0}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(0,0,0,.3);border-bottom:1px solid var(--border)}
+.code-lang{font-size:10px;color:var(--accent2);font-weight:600;text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:6px}
+.code-lang-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2)}
+.code-copy{font-size:11px;color:var(--text3);cursor:pointer;padding:3px 8px;border-radius:4px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:var(--sans);transition:all .2s}
+.code-copy:hover{background:var(--bg4);color:var(--text)}
+.code-copy.copied{color:var(--accent);border-color:var(--accent)}
+pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;overflow-x:auto;color:#cdd6f4;background:transparent}
+.kw{color:#89b4fa}
+.fn{color:#cba6f7}
+.str{color:#a6e3a1}
+.num{color:#fab387}
+.cm{color:#6c7086;font-style:italic}
+.type{color:#f9e2af}
+.op{color:#89dceb}
+.dec{color:#f38ba8}
+.prop{color:#89b4fa}
+
+/* ── TIP BOX ── */
+.tip-box{padding:14px 16px;display:flex;gap:12px;background:rgba(255,209,102,.05);border-top:1px solid var(--border)}
+.tip-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+.tip-content{font-size:12px;color:var(--text2);line-height:1.7}
+.tip-content strong{color:var(--yellow)}
+
+/* ── EXAMPLE REFRESH ── */
+.example-refresh{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:rgba(124,106,255,.06);border-top:1px solid var(--border)}
+.refresh-label{font-size:11px;color:var(--accent2)}
+.refresh-btn{font-size:11px;color:var(--accent2);cursor:pointer;background:rgba(124,106,255,.1);border:1px solid rgba(124,106,255,.2);padding:4px 10px;border-radius:4px;font-family:var(--sans);transition:all .2s}
+.refresh-btn:hover{background:rgba(124,106,255,.2)}
+
+/* ── QUIZ ── */
+.quiz-block{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:20px}
+.quiz-q{font-size:14px;color:var(--text);margin-bottom:16px;font-weight:500;line-height:1.5}
+.quiz-options{display:flex;flex-direction:column;gap:8px}
+.quiz-opt{padding:10px 14px;border:1px solid var(--border2);border-radius:var(--radius-sm);cursor:pointer;font-size:13px;color:var(--text2);transition:all .2s;background:transparent;text-align:left;font-family:var(--sans)}
+.quiz-opt:hover{border-color:var(--accent2);color:var(--text);background:rgba(124,106,255,.06)}
+.quiz-opt.correct{border-color:var(--accent)!important;background:rgba(0,212,170,.1)!important;color:var(--accent)!important}
+.quiz-opt.wrong{border-color:var(--red)!important;background:rgba(255,107,107,.1)!important;color:var(--red)!important}
+.quiz-feedback{margin-top:12px;font-size:12px;padding:10px 14px;border-radius:var(--radius-sm);display:none}
+.quiz-feedback.show{display:block}
+.quiz-feedback.ok{background:rgba(0,212,170,.1);color:var(--accent);border:1px solid rgba(0,212,170,.2)}
+.quiz-feedback.fail{background:rgba(255,107,107,.1);color:var(--red);border:1px solid rgba(255,107,107,.2)}
+.quiz-next{margin-top:12px;display:none}
+.quiz-next.show{display:flex;gap:8px}
+
+/* ── INTERVIEW PANEL ── */
+.iq-filter{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.iq-tag{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border2);color:var(--text2);background:transparent;transition:all .2s}
+.iq-tag:hover,.iq-tag.active{background:var(--bg4)}
+.iq-tag[data-cat="all"].active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,170,.1)}
+.iq-tag[data-cat="ui"].active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,170,.1)}
+.iq-tag[data-cat="api"].active{border-color:var(--blue);color:var(--blue);background:rgba(79,163,232,.1)}
+.iq-tag[data-cat="ts"].active{border-color:var(--yellow);color:var(--yellow);background:rgba(255,209,102,.1)}
+.iq-tag[data-cat="bdd"].active{border-color:var(--accent2);color:var(--accent2);background:rgba(124,106,255,.1)}
+.iq-tag[data-cat="adv"].active{border-color:var(--red);color:var(--red);background:rgba(255,107,107,.1)}
+.iq-card{background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:12px;overflow:hidden;transition:border-color .2s}
+.iq-card:hover{border-color:var(--border2)}
+.iq-q-row{display:flex;align-items:flex-start;gap:12px;padding:16px;cursor:pointer;justify-content:space-between}
+.iq-q-text{font-size:13px;color:var(--text);line-height:1.5;flex:1}
+.iq-chevron{font-size:12px;color:var(--text3);flex-shrink:0;transition:transform .3s;margin-top:2px}
+.iq-card.open .iq-chevron{transform:rotate(180deg)}
+.iq-answer{display:none;padding:0 16px 16px;font-size:13px;color:var(--text2);line-height:1.75;border-top:1px solid var(--border)}
+.iq-answer.show{display:block;padding-top:14px}
+.iq-answer code{font-family:var(--mono);background:rgba(0,212,170,.1);color:var(--accent);padding:1px 5px;border-radius:4px;font-size:12px}
+.iq-diff{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;margin-left:8px;flex-shrink:0}
+.diff-easy{background:rgba(0,212,170,.15);color:var(--accent)}
+.diff-med{background:rgba(255,209,102,.15);color:var(--yellow)}
+.diff-hard{background:rgba(255,107,107,.15);color:var(--red)}
+
+/* ── CHAT PANEL ── */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 140px);max-height:680px}
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--radius) var(--radius) 0 0}
+.chat-messages::-webkit-scrollbar{width:4px}
+.chat-messages::-webkit-scrollbar-track{background:transparent}
+.chat-messages::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.msg{display:flex;gap:10px;align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.msg-avatar{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.bot-av{background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--bg);font-family:var(--display)}
+.user-av{background:var(--bg4);color:var(--text2)}
+.msg-bubble{max-width:76%;padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.7}
+.bot-bubble{background:var(--bg4);color:var(--text);border:1px solid var(--border2)}
+.user-bubble{background:rgba(0,212,170,.12);color:var(--text);border:1px solid rgba(0,212,170,.25)}
+.msg-bubble code{font-family:var(--mono);background:rgba(0,0,0,.3);color:var(--accent);padding:1px 5px;border-radius:4px;font-size:11px}
+.msg-bubble pre{font-family:var(--mono);background:rgba(0,0,0,.4);padding:10px;border-radius:8px;font-size:11px;overflow-x:auto;margin-top:8px;color:#a6e3a1}
+.typing-indicator{display:flex;gap:5px;align-items:center;padding:4px 0}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:typing .9s ease-in-out infinite}
+.typing-dot:nth-child(2){animation-delay:.2s}
+.typing-dot:nth-child(3){animation-delay:.4s}
+@keyframes typing{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-6px)}}
+.chat-input-row{display:flex;gap:8px;background:var(--bg2);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--radius) var(--radius);padding:12px}
+.chat-input{flex:1;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius-sm);padding:10px 14px;font-size:13px;color:var(--text);font-family:var(--sans);resize:none;outline:none;min-height:44px;max-height:120px}
+.chat-input:focus{border-color:var(--accent2)}
+.chat-input::placeholder{color:var(--text3)}
+.chat-send{background:var(--accent);color:var(--bg);border:none;border-radius:var(--radius-sm);padding:0 16px;cursor:pointer;font-weight:600;font-family:var(--sans);font-size:13px;transition:opacity .2s}
+.chat-send:hover{opacity:.85}
+.chat-send:disabled{opacity:.4;cursor:default}
+.chat-chips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px 0}
+.chip{font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--border2);color:var(--text2);cursor:pointer;background:transparent;font-family:var(--sans);transition:all .2s;white-space:nowrap}
+.chip:hover{border-color:var(--accent2);color:var(--accent2);background:rgba(124,106,255,.08)}
+
+/* ── NEXT LESSON ── */
+.lesson-nav{display:flex;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:720px){
+  .shell{grid-template-columns:1fr}
+  .sidebar{position:relative;height:auto;flex-direction:row;flex-wrap:wrap}
+  .module-grid{grid-template-columns:1fr}
+}
+
+/* ── ANIMATIONS ── */
+.panel{animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade{animation:fadeIn .25s ease}
+
+/* ── SCROLLBAR ── */
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-track{background:transparent}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-logo">
+      <div class="brand-icon">▶</div>
+      <div class="brand-name">Playwright<span>Academy</span></div>
+    </div>
+    <div class="brand-tag">TypeScript · BDD · UI · API</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-label"><span>Your progress</span><span id="prog-pct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-section">
+      <div class="nav-section-label">Start here</div>
+      <div class="nav-item active" onclick="showPanel('home')" id="nav-home">
+        <div class="nav-dot"></div> Home
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">UI Testing</div>
+      <div class="nav-item" onclick="showPanel('lesson-ui1')" id="nav-lesson-ui1"><div class="nav-dot"></div> Locators &amp; Selectors</div>
+      <div class="nav-item" onclick="showPanel('lesson-ui2')" id="nav-lesson-ui2"><div class="nav-dot"></div> Actions &amp; Assertions</div>
+      <div class="nav-item" onclick="showPanel('lesson-ui3')" id="nav-lesson-ui3"><div class="nav-dot"></div> Page Object Model</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">API Testing</div>
+      <div class="nav-item" onclick="showPanel('lesson-api1')" id="nav-lesson-api1"><div class="nav-dot"></div> API Request Context <span class="nav-badge badge-api">API</span></div>
+      <div class="nav-item" onclick="showPanel('lesson-api2')" id="nav-lesson-api2"><div class="nav-dot"></div> Response Assertions <span class="nav-badge badge-api">API</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">TypeScript</div>
+      <div class="nav-item" onclick="showPanel('lesson-ts1')" id="nav-lesson-ts1"><div class="nav-dot"></div> Types &amp; Interfaces</div>
+      <div class="nav-item" onclick="showPanel('lesson-ts2')" id="nav-lesson-ts2"><div class="nav-dot"></div> Async / Await</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">BDD</div>
+      <div class="nav-item" onclick="showPanel('lesson-bdd1')" id="nav-lesson-bdd1"><div class="nav-dot"></div> Gherkin + playwright-bdd <span class="nav-badge badge-new">BDD</span></div>
+      <div class="nav-item" onclick="showPanel('lesson-bdd2')" id="nav-lesson-bdd2"><div class="nav-dot"></div> Step Definitions</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Advanced</div>
+      <div class="nav-item" onclick="showPanel('lesson-adv1')" id="nav-lesson-adv1"><div class="nav-dot"></div> Fixtures &amp; Hooks</div>
+      <div class="nav-item" onclick="showPanel('lesson-adv2')" id="nav-lesson-adv2"><div class="nav-dot"></div> CI/CD Integration</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Practice</div>
+      <div class="nav-item" onclick="showPanel('interview')" id="nav-interview"><div class="nav-dot"></div> Interview Questions <span class="nav-badge badge-hot">50+</span></div>
+      <div class="nav-item" onclick="showPanel('chat')" id="nav-chat"><div class="nav-dot"></div> Ask AI Tutor ✦</div>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="streak"><span class="streak-fire">🔥</span><span id="streak-text">0 lessons completed</span></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbar-title">Welcome to <span>Playwright Academy</span></div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="resetProgress()">Reset</button>
+      <button class="btn btn-accent" onclick="showPanel('chat')">✦ Ask AI</button>
+    </div>
+  </div>
+
+  <div class="content" id="content">
+
+    <!-- HOME -->
+    <div class="panel active" id="panel-home">
+      <div class="hero">
+        <div class="hero-kicker">QA Engineer's Learning Platform</div>
+        <div class="hero-title">Master <em>Playwright</em> +<br>TypeScript + BDD</div>
+        <div class="hero-sub">Hands-on lessons from selectors to CI/CD. Refresh any page for fresh examples. Track your progress. Ask the AI tutor anything.</div>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-num">10</div><div class="stat-label">Lessons</div></div>
+          <div class="stat"><div class="stat-num">50+</div><div class="stat-label">Interview Qs</div></div>
+          <div class="stat"><div class="stat-num">∞</div><div class="stat-label">Examples</div></div>
+        </div>
+      </div>
+
+      <div style="font-family:var(--display);font-size:14px;font-weight:700;color:var(--text);margin-bottom:14px;letter-spacing:.03em">LEARNING PATHS</div>
+      <div class="module-grid">
+        <div class="module-card ui" onclick="showPanel('lesson-ui1')">
+          <div class="mc-icon">🖱</div>
+          <div class="mc-title">UI Testing</div>
+          <div class="mc-desc">Locators, assertions, interactions and Page Object Model patterns with real examples.</div>
+          <div class="mc-meta"><span class="mc-tag tag-ui">3 lessons</span> <span>Beginner → Intermediate</span></div>
+        </div>
+        <div class="module-card api" onclick="showPanel('lesson-api1')">
+          <div class="mc-icon">⚡</div>
+          <div class="mc-title">API Testing</div>
+          <div class="mc-desc">APIRequestContext, response validation, chaining calls, and ServiceNow integration patterns.</div>
+          <div class="mc-meta"><span class="mc-tag tag-api">2 lessons</span> <span>Intermediate</span></div>
+        </div>
+        <div class="module-card ts" onclick="showPanel('lesson-ts1')">
+          <div class="mc-icon">📘</div>
+          <div class="mc-title">TypeScript Foundations</div>
+          <div class="mc-desc">Types, interfaces, generics, async/await — everything you need for Playwright automation.</div>
+          <div class="mc-meta"><span class="mc-tag tag-ts">2 lessons</span> <span>Beginner</span></div>
+        </div>
+        <div class="module-card bdd" onclick="showPanel('lesson-bdd1')">
+          <div class="mc-icon">🥒</div>
+          <div class="mc-title">BDD with playwright-bdd</div>
+          <div class="mc-desc">Gherkin syntax, createBdd, step definitions, scenario outlines with real feature files.</div>
+          <div class="mc-meta"><span class="mc-tag tag-bdd">2 lessons</span> <span>Intermediate</span></div>
+        </div>
+        <div class="module-card adv" onclick="showPanel('lesson-adv1')">
+          <div class="mc-icon">🚀</div>
+          <div class="mc-title">Advanced Patterns</div>
+          <div class="mc-desc">Fixtures, hooks, parallel runs, reporters, and CI/CD pipeline integration.</div>
+          <div class="mc-meta"><span class="mc-tag tag-adv">2 lessons</span> <span>Advanced</span></div>
+        </div>
+        <div class="module-card" style="cursor:pointer" onclick="showPanel('interview')">
+          <div class="mc-icon">🎯</div>
+          <div class="mc-title">Interview Prep</div>
+          <div class="mc-desc">50+ categorised Q&amp;A covering everything from basics to architecture questions.</div>
+          <div class="mc-meta"><span class="mc-tag tag-adv">50+ Questions</span> <span>All levels</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LESSON: UI1 - Locators -->
+    <div class="panel" id="panel-lesson-ui1">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › UI Testing › Locators &amp; Selectors</div>
+        <div class="lesson-title">Locators &amp; Selectors</div>
+        <div class="lesson-meta"><span class="mc-tag tag-ui">UI Testing</span><span>⏱ 8 min</span></div>
+      </div>
+      <div class="lesson-body" id="ui1-body"><!-- rendered by JS --></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('home')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-ui1');showPanel('lesson-ui2')">Next: Actions →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: UI2 - Actions -->
+    <div class="panel" id="panel-lesson-ui2">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › UI Testing › Actions &amp; Assertions</div>
+        <div class="lesson-title">Actions &amp; Assertions</div>
+        <div class="lesson-meta"><span class="mc-tag tag-ui">UI Testing</span><span>⏱ 10 min</span></div>
+      </div>
+      <div class="lesson-body" id="ui2-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-ui1')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-ui2');showPanel('lesson-ui3')">Next: POM →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: UI3 - POM -->
+    <div class="panel" id="panel-lesson-ui3">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › UI Testing › Page Object Model</div>
+        <div class="lesson-title">Page Object Model (POM)</div>
+        <div class="lesson-meta"><span class="mc-tag tag-ui">UI Testing</span><span>⏱ 12 min</span></div>
+      </div>
+      <div class="lesson-body" id="ui3-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-ui2')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-ui3');showPanel('lesson-api1')">Next: API Testing →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: API1 -->
+    <div class="panel" id="panel-lesson-api1">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › API Testing › Request Context</div>
+        <div class="lesson-title">API Request Context</div>
+        <div class="lesson-meta"><span class="mc-tag tag-api">API Testing</span><span>⏱ 10 min</span></div>
+      </div>
+      <div class="lesson-body" id="api1-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-ui3')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-api1');showPanel('lesson-api2')">Next: Assertions →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: API2 -->
+    <div class="panel" id="panel-lesson-api2">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › API Testing › Response Assertions</div>
+        <div class="lesson-title">Response Assertions</div>
+        <div class="lesson-meta"><span class="mc-tag tag-api">API Testing</span><span>⏱ 10 min</span></div>
+      </div>
+      <div class="lesson-body" id="api2-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-api1')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-api2');showPanel('lesson-ts1')">Next: TypeScript →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: TS1 -->
+    <div class="panel" id="panel-lesson-ts1">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › TypeScript › Types &amp; Interfaces</div>
+        <div class="lesson-title">Types &amp; Interfaces</div>
+        <div class="lesson-meta"><span class="mc-tag tag-ts">TypeScript</span><span>⏱ 8 min</span></div>
+      </div>
+      <div class="lesson-body" id="ts1-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-api2')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-ts1');showPanel('lesson-ts2')">Next: Async/Await →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: TS2 -->
+    <div class="panel" id="panel-lesson-ts2">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › TypeScript › Async / Await</div>
+        <div class="lesson-title">Async / Await in Playwright</div>
+        <div class="lesson-meta"><span class="mc-tag tag-ts">TypeScript</span><span>⏱ 8 min</span></div>
+      </div>
+      <div class="lesson-body" id="ts2-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-ts1')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-ts2');showPanel('lesson-bdd1')">Next: BDD →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: BDD1 -->
+    <div class="panel" id="panel-lesson-bdd1">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › BDD › Gherkin + playwright-bdd</div>
+        <div class="lesson-title">Gherkin + playwright-bdd</div>
+        <div class="lesson-meta"><span class="mc-tag tag-bdd">BDD</span><span>⏱ 12 min</span></div>
+      </div>
+      <div class="lesson-body" id="bdd1-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-ts2')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-bdd1');showPanel('lesson-bdd2')">Next: Step Defs →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: BDD2 -->
+    <div class="panel" id="panel-lesson-bdd2">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › BDD › Step Definitions</div>
+        <div class="lesson-title">Step Definitions Deep-Dive</div>
+        <div class="lesson-meta"><span class="mc-tag tag-bdd">BDD</span><span>⏱ 12 min</span></div>
+      </div>
+      <div class="lesson-body" id="bdd2-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-bdd1')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-bdd2');showPanel('lesson-adv1')">Next: Advanced →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: ADV1 -->
+    <div class="panel" id="panel-lesson-adv1">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › Advanced › Fixtures &amp; Hooks</div>
+        <div class="lesson-title">Fixtures &amp; Hooks</div>
+        <div class="lesson-meta"><span class="mc-tag tag-adv">Advanced</span><span>⏱ 12 min</span></div>
+      </div>
+      <div class="lesson-body" id="adv1-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-bdd2')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-adv1');showPanel('lesson-adv2')">Next: CI/CD →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: ADV2 -->
+    <div class="panel" id="panel-lesson-adv2">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › Advanced › CI/CD Integration</div>
+        <div class="lesson-title">CI/CD Integration</div>
+        <div class="lesson-meta"><span class="mc-tag tag-adv">Advanced</span><span>⏱ 10 min</span></div>
+      </div>
+      <div class="lesson-body" id="adv2-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-adv1')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-adv2');showPanel('interview')">→ Interview Prep</button>
+      </div>
+    </div>
+
+    <!-- INTERVIEW PANEL -->
+    <div class="panel" id="panel-interview">
+      <div class="lesson-header">
+        <div class="lesson-title">Interview Question Bank</div>
+        <div class="lesson-meta"><span>50+ questions across all topics</span></div>
+      </div>
+      <div class="iq-filter">
+        <button class="iq-tag active" data-cat="all" onclick="filterIQ('all',this)">All</button>
+        <button class="iq-tag" data-cat="ui" onclick="filterIQ('ui',this)">UI Testing</button>
+        <button class="iq-tag" data-cat="api" onclick="filterIQ('api',this)">API Testing</button>
+        <button class="iq-tag" data-cat="ts" onclick="filterIQ('ts',this)">TypeScript</button>
+        <button class="iq-tag" data-cat="bdd" onclick="filterIQ('bdd',this)">BDD</button>
+        <button class="iq-tag" data-cat="adv" onclick="filterIQ('adv',this)">Advanced</button>
+      </div>
+      <div id="iq-list"></div>
+    </div>
+
+    <!-- CHAT PANEL -->
+    <div class="panel" id="panel-chat">
+      <div class="lesson-header">
+        <div class="lesson-title">AI Tutor <span style="color:var(--accent);font-size:14px">✦ powered by Claude</span></div>
+        <div class="lesson-meta"><span>Ask anything about Playwright, TypeScript, BDD or QA</span></div>
+      </div>
+      <div class="chat-wrap">
+        <div class="chat-chips" id="chat-chips">
+          <button class="chip" onclick="sendChip(this)">What is playwright-bdd?</button>
+          <button class="chip" onclick="sendChip(this)">Difference between locator and selector</button>
+          <button class="chip" onclick="sendChip(this)">How to test API in Playwright?</button>
+          <button class="chip" onclick="sendChip(this)">Explain POM pattern</button>
+          <button class="chip" onclick="sendChip(this)">How to debug flaky tests?</button>
+          <button class="chip" onclick="sendChip(this)">BDD tags in feature files</button>
+        </div>
+        <div class="chat-messages" id="chat-messages">
+          <div class="msg">
+            <div class="msg-avatar bot-av">PA</div>
+            <div class="msg-bubble bot-bubble">Hi Sahanaa! 👋 I'm your Playwright AI Tutor. Ask me anything — locators, BDD steps, API testing, TypeScript patterns, CI setup, or interview prep. I'm here to help!</div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="chat-input" placeholder="Ask about Playwright, TypeScript, BDD..." rows="1" onkeydown="handleChatKey(event)"></textarea>
+          <button class="chat-send" id="chat-send" onclick="sendChat()">Send</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</main>
+</div><!-- /shell -->
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+const STATE_KEY = 'pw_academy_v2';
+let state = { done: [], currentPanel: 'home' };
+try { const s = JSON.parse(localStorage.getItem(STATE_KEY)||'{}'); state = {...state,...s}; } catch(e){}
+
+function saveState(){ try{localStorage.setItem(STATE_KEY,JSON.stringify(state));}catch(e){} }
+
+const TOTAL_LESSONS = 10;
+function updateProgress(){
+  const pct = Math.round((state.done.length/TOTAL_LESSONS)*100);
+  document.getElementById('prog-fill').style.width = pct+'%';
+  document.getElementById('prog-pct').textContent = pct+'%';
+  document.getElementById('streak-text').textContent = state.done.length+' lesson'+(state.done.length!==1?'s':'')+' completed';
+  state.done.forEach(id=>{
+    const n=document.getElementById('nav-'+id);
+    if(n){n.classList.add('done');}
+  });
+}
+
+function markDone(id){
+  if(!state.done.includes(id)) state.done.push(id);
+  saveState(); updateProgress();
+}
+
+function resetProgress(){
+  state={done:[],currentPanel:'home'};
+  saveState(); updateProgress();
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('done'));
+  showPanel('home');
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+const PANEL_TITLES = {
+  'home':'Welcome to Playwright Academy',
+  'lesson-ui1':'Locators & Selectors',
+  'lesson-ui2':'Actions & Assertions',
+  'lesson-ui3':'Page Object Model',
+  'lesson-api1':'API Request Context',
+  'lesson-api2':'Response Assertions',
+  'lesson-ts1':'Types & Interfaces',
+  'lesson-ts2':'Async / Await',
+  'lesson-bdd1':'Gherkin + playwright-bdd',
+  'lesson-bdd2':'Step Definitions',
+  'lesson-adv1':'Fixtures & Hooks',
+  'lesson-adv2':'CI/CD Integration',
+  'interview':'Interview Questions',
+  'chat':'AI Tutor'
+};
+
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const p = document.getElementById('panel-'+id);
+  if(p){ p.classList.add('active'); p.classList.add('fade'); setTimeout(()=>p.classList.remove('fade'),400); }
+  const n = document.getElementById('nav-'+id);
+  if(n) n.classList.add('active');
+  const t=PANEL_TITLES[id]||id;
+  document.getElementById('topbar-title').innerHTML = '<span>'+t+'</span>';
+  state.currentPanel=id; saveState();
+  // Render lesson content
+  if(id.startsWith('lesson-')||id==='interview') renderContent(id);
+  document.querySelector('.content').scrollTop=0;
+}
+
+// ─── CONTENT RENDERING ───────────────────────────────────────────────────────
+function codeBlock(lang, html){
+  const id='cb'+Math.random().toString(36).slice(2,7);
+  return `<div class="section-block code-block">
+    <div class="code-header">
+      <div class="code-lang"><div class="code-lang-dot"></div>${lang}</div>
+      <button class="code-copy" onclick="copyCode('${id}',this)">Copy</button>
+    </div>
+    <pre id="${id}">${html}</pre>
+    <div class="example-refresh">
+      <div class="refresh-label">↻ Example refreshes each session</div>
+      <button class="refresh-btn" onclick="renderContent('${currentLesson}')">New Example</button>
+    </div>
+  </div>`;
+}
+let currentLesson='';
+
+function conceptBlock(title,text){
+  return `<div class="section-block">
+    <div class="section-label concept">${title}</div>
+    <div class="section-text">${text}</div>
+  </div>`;
+}
+
+function tipBlock(icon,text){
+  return `<div class="section-block"><div class="tip-box"><div class="tip-icon">${icon}</div><div class="tip-content">${text}</div></div></div>`;
+}
+
+function quizBlock(q, opts, correct, explanation){
+  const qid = 'q'+Math.random().toString(36).slice(2,8);
+  const optHTML = opts.map((o,i)=>`<button class="quiz-opt" onclick="answerQuiz('${qid}',${i},${correct},'${explanation.replace(/'/g,"\\'")}',this)">${o}</button>`).join('');
+  return `<div class="quiz-block">
+    <div class="quiz-q">🧪 Quick Check: ${q}</div>
+    <div class="quiz-options" id="opts-${qid}">${optHTML}</div>
+    <div class="quiz-feedback" id="fb-${qid}"></div>
+    <div class="quiz-next" id="next-${qid}"></div>
+  </div>`;
+}
+
+function answerQuiz(qid, chosen, correct, explanation, btn){
+  const opts = document.getElementById('opts-'+qid).querySelectorAll('.quiz-opt');
+  opts.forEach((o,i)=>{
+    o.disabled=true;
+    if(i===correct) o.classList.add('correct');
+    else if(i===chosen && chosen!==correct) o.classList.add('wrong');
+  });
+  const fb = document.getElementById('fb-'+qid);
+  fb.classList.add('show');
+  if(chosen===correct){
+    fb.className='quiz-feedback show ok';
+    fb.textContent='✓ Correct! '+explanation;
+  } else {
+    fb.className='quiz-feedback show fail';
+    fb.textContent='✗ Not quite. '+explanation;
+  }
+}
+
+function copyCode(id, btn){
+  const txt = document.getElementById(id).innerText;
+  navigator.clipboard.writeText(txt).then(()=>{
+    btn.textContent='Copied!'; btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='Copy';btn.classList.remove('copied');},2000);
+  });
+}
+
+// ─── LESSON DATA ─────────────────────────────────────────────────────────────
+// Multiple example variants per lesson, randomly picked on render
+const EXAMPLES = {
+  'lesson-ui1': [
+    {
+      code:`<span class="cm">// ① Role-based locator — most resilient</span>
+<span class="kw">const</span> submitBtn = page.<span class="fn">getByRole</span>(<span class="str">'button'</span>, { name: <span class="str">'Submit'</span> });
+
+<span class="cm">// ② Text locator</span>
+<span class="kw">const</span> heading = page.<span class="fn">getByText</span>(<span class="str">'Welcome back'</span>);
+
+<span class="cm">// ③ Test-id locator (data-testid attribute)</span>
+<span class="kw">const</span> loginForm = page.<span class="fn">getByTestId</span>(<span class="str">'login-form'</span>);
+
+<span class="cm">// ④ Placeholder locator</span>
+<span class="kw">const</span> searchInput = page.<span class="fn">getByPlaceholder</span>(<span class="str">'Search incidents...'</span>);
+
+<span class="cm">// ⑤ CSS selector — use as last resort</span>
+<span class="kw">const</span> logo = page.<span class="fn">locator</span>(<span class="str">'.navbar__logo'</span>);`,
+      tip:'Prefer <strong>getByRole</strong> → <strong>getByTestId</strong> → <strong>getByText</strong> over CSS selectors. They survive UI refactors better.',
+      quiz:{q:'Which locator is most resilient to UI changes?',opts:['page.locator(".btn-submit")','page.getByRole("button",{name:"Submit"})','page.locator("#submit")','page.locator("[type=submit]")'],correct:1,exp:'Role-based locators mirror how users perceive the UI, surviving HTML restructuring.'}
+    },
+    {
+      code:`<span class="cm">// Chaining locators</span>
+<span class="kw">const</span> table = page.<span class="fn">locator</span>(<span class="str">'table.incidents'</span>);
+<span class="kw">const</span> firstRow = table.<span class="fn">locator</span>(<span class="str">'tr'</span>).<span class="fn">first</span>();
+
+<span class="cm">// Filter within a locator</span>
+<span class="kw">const</span> openTickets = page
+  .<span class="fn">getByRole</span>(<span class="str">'row'</span>)
+  .<span class="fn">filter</span>({ hasText: <span class="str">'Open'</span> });
+
+<span class="cm">// nth() for indexed access</span>
+<span class="kw">const</span> thirdCard = page.<span class="fn">locator</span>(<span class="str">'.incident-card'</span>).<span class="fn">nth</span>(<span class="num">2</span>);
+
+<span class="cm">// has() — locator containing another</span>
+<span class="kw">const</span> urgentRow = page
+  .<span class="fn">locator</span>(<span class="str">'tr'</span>)
+  .<span class="fn">filter</span>({ has: page.<span class="fn">getByText</span>(<span class="str">'Critical'</span>) });`,
+      tip:'Use <strong>filter()</strong> instead of complex XPath — it is readable and composable.',
+      quiz:{q:'What does .nth(2) return?',opts:['The 2nd element','The 3rd element (0-indexed)','The last element','An error'],correct:1,exp:'nth() is zero-indexed, so nth(2) returns the third matching element.'}
+    }
+  ],
+  'lesson-ui2': [
+    {
+      code:`<span class="cm">// Core Actions</span>
+<span class="kw">await</span> page.<span class="fn">getByRole</span>(<span class="str">'textbox'</span>, { name: <span class="str">'Username'</span> }).<span class="fn">fill</span>(<span class="str">'sahanaa'</span>);
+<span class="kw">await</span> page.<span class="fn">getByRole</span>(<span class="str">'button'</span>, { name: <span class="str">'Login'</span> }).<span class="fn">click</span>();
+
+<span class="cm">// Assertions (auto-wait built in)</span>
+<span class="kw">await</span> <span class="fn">expect</span>(page).<span class="fn">toHaveURL</span>(<span class="str">/dashboard/</span>);
+<span class="kw">await</span> <span class="fn">expect</span>(page.<span class="fn">getByText</span>(<span class="str">'Welcome'</span>)).<span class="fn">toBeVisible</span>();
+<span class="kw">await</span> <span class="fn">expect</span>(page.<span class="fn">getByRole</span>(<span class="str">'heading'</span>)).<span class="fn">toHaveText</span>(<span class="str">'Dashboard'</span>);
+
+<span class="cm">// Check element count</span>
+<span class="kw">await</span> <span class="fn">expect</span>(page.<span class="fn">locator</span>(<span class="str">'.incident-card'</span>)).<span class="fn">toHaveCount</span>(<span class="num">3</span>);
+
+<span class="cm">// Soft assertions — don't stop on first fail</span>
+<span class="kw">await</span> <span class="fn">expect</span>.<span class="fn">soft</span>(page.<span class="fn">getByTestId</span>(<span class="str">'status'</span>)).<span class="fn">toHaveText</span>(<span class="str">'Open'</span>);`,
+      tip:'Playwright <strong>auto-waits</strong> for elements before actions. You rarely need explicit <code>waitFor</code> calls.',
+      quiz:{q:'What does expect.soft() do?',opts:['Throws immediately on failure','Collects failures but continues the test','Makes assertions optional','Only works with text assertions'],correct:1,exp:'Soft assertions collect all failures and report them at the end rather than stopping at the first failure.'}
+    }
+  ],
+  'lesson-ui3': [
+    {
+      code:`<span class="cm">// pages/LoginPage.ts</span>
+<span class="kw">import</span> { <span class="type">Page</span>, <span class="type">Locator</span> } <span class="kw">from</span> <span class="str">'@playwright/test'</span>;
+
+<span class="kw">export class</span> <span class="type">LoginPage</span> {
+  <span class="kw">private readonly</span> usernameInput: <span class="type">Locator</span>;
+  <span class="kw">private readonly</span> passwordInput: <span class="type">Locator</span>;
+  <span class="kw">private readonly</span> loginBtn: <span class="type">Locator</span>;
+
+  <span class="fn">constructor</span>(<span class="kw">private</span> page: <span class="type">Page</span>) {
+    <span class="kw">this</span>.usernameInput = page.<span class="fn">getByRole</span>(<span class="str">'textbox'</span>, { name: <span class="str">'Username'</span> });
+    <span class="kw">this</span>.passwordInput = page.<span class="fn">getByLabel</span>(<span class="str">'Password'</span>);
+    <span class="kw">this</span>.loginBtn = page.<span class="fn">getByRole</span>(<span class="str">'button'</span>, { name: <span class="str">'Sign In'</span> });
+  }
+
+  <span class="kw">async</span> <span class="fn">login</span>(user: <span class="type">string</span>, pass: <span class="type">string</span>) {
+    <span class="kw">await this</span>.usernameInput.<span class="fn">fill</span>(user);
+    <span class="kw">await this</span>.passwordInput.<span class="fn">fill</span>(pass);
+    <span class="kw">await this</span>.loginBtn.<span class="fn">click</span>();
+  }
+}
+
+<span class="cm">// tests/login.spec.ts</span>
+<span class="fn">test</span>(<span class="str">'valid login redirects to dashboard'</span>, <span class="kw">async</span> ({ page }) => {
+  <span class="kw">const</span> loginPage = <span class="kw">new</span> <span class="type">LoginPage</span>(page);
+  <span class="kw">await</span> page.<span class="fn">goto</span>(<span class="str">'/login'</span>);
+  <span class="kw">await</span> loginPage.<span class="fn">login</span>(<span class="str">'admin'</span>, <span class="str">'secret'</span>);
+  <span class="kw">await</span> <span class="fn">expect</span>(page).<span class="fn">toHaveURL</span>(<span class="str">/dashboard/</span>);
+});`,
+      tip:'POM separates <strong>what</strong> a page can do (page class) from <strong>what</strong> you are testing (spec file). If the UI changes, update only the page class.',
+      quiz:{q:'Why are locators defined in the constructor of a POM class?',opts:['To make them global','So they are re-evaluated lazily on each interaction','Because TypeScript requires it','For better performance'],correct:1,exp:'Playwright locators are lazy — they only interact with the DOM when you call an action. Defining them once in the constructor is fine.'}
+    }
+  ],
+  'lesson-api1': [
+    {
+      code:`<span class="cm">// API testing without a browser</span>
+<span class="kw">import</span> { <span class="fn">test</span>, <span class="fn">expect</span>, <span class="type">APIRequestContext</span> } <span class="kw">from</span> <span class="str">'@playwright/test'</span>;
+
+<span class="kw">let</span> apiContext: <span class="type">APIRequestContext</span>;
+
+<span class="fn">test.beforeAll</span>(<span class="kw">async</span> ({ playwright }) => {
+  apiContext = <span class="kw">await</span> playwright.request.<span class="fn">newContext</span>({
+    baseURL: <span class="str">'https://your-instance.service-now.com'</span>,
+    extraHTTPHeaders: {
+      <span class="str">'Authorization'</span>: <span class="str">'Basic '</span> + <span class="fn">btoa</span>(<span class="str">'user:password'</span>),
+      <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span>,
+      <span class="str">'Accept'</span>: <span class="str">'application/json'</span>,
+    },
+  });
+});
+
+<span class="fn">test</span>(<span class="str">'GET incident by number'</span>, <span class="kw">async</span> () => {
+  <span class="kw">const</span> response = <span class="kw">await</span> apiContext.<span class="fn">get</span>(
+    <span class="str">'/api/now/table/incident?sysparm_query=number=INC0012345'</span>
+  );
+  <span class="kw">await</span> <span class="fn">expect</span>(response).<span class="fn">toBeOK</span>();
+  <span class="kw">const</span> body = <span class="kw">await</span> response.<span class="fn">json</span>();
+  <span class="fn">expect</span>(body.result[<span class="num">0</span>].state).<span class="fn">toBe</span>(<span class="str">'1'</span>);
+});`,
+      tip:'Use <code>request.newContext()</code> in <strong>beforeAll</strong> to share auth headers across all tests without repeating setup.',
+      quiz:{q:'What method creates a reusable API context with shared headers?',opts:['page.request.get()','playwright.request.newContext()','test.use({request})','apiContext.create()'],correct:1,exp:'playwright.request.newContext() creates a new APIRequestContext you can reuse across tests with shared headers.'}
+    }
+  ],
+  'lesson-api2': [
+    {
+      code:`<span class="cm">// POST → assert → extract ID → use in next call</span>
+<span class="fn">test</span>(<span class="str">'create then close incident'</span>, <span class="kw">async</span> ({ request }) => {
+  <span class="cm">// Step 1: Create incident</span>
+  <span class="kw">const</span> create = <span class="kw">await</span> request.<span class="fn">post</span>(<span class="str">'/api/now/table/incident'</span>, {
+    data: { short_description: <span class="str">'Test ticket'</span>, urgency: <span class="str">'2'</span> }
+  });
+  <span class="fn">expect</span>(create.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">201</span>);
+  <span class="kw">const</span> { result } = <span class="kw">await</span> create.<span class="fn">json</span>();
+  <span class="kw">const</span> sysId = result.sys_id;
+
+  <span class="cm">// Step 2: Close it</span>
+  <span class="kw">const</span> close = <span class="kw">await</span> request.<span class="fn">patch</span>(<span class="str">\`/api/now/table/incident/\${sysId}\`</span>, {
+    data: { state: <span class="str">'7'</span>, close_code: <span class="str">'Solved (Permanently)'</span> }
+  });
+  <span class="fn">expect</span>(close.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">200</span>);
+  <span class="kw">const</span> updated = <span class="kw">await</span> close.<span class="fn">json</span>();
+  <span class="fn">expect</span>(updated.result.state).<span class="fn">toBe</span>(<span class="str">'7'</span>);
+});`,
+      tip:'Chain API calls by extracting <strong>sys_id</strong> from the create response and passing it to subsequent calls — no hardcoding.',
+      quiz:{q:'Which method checks status 200-299 in one call?',opts:['expect(res).toBe(200)','expect(res).toBeOK()','expect(res.status()).toBeGood()','expect(res).toHaveStatusCode()'],correct:1,exp:'toBeOK() asserts the response status is in the 200-299 range — great for success checks without specifying exact codes.'}
+    }
+  ],
+  'lesson-ts1': [
+    {
+      code:`<span class="cm">// Typing fixture data for Playwright tests</span>
+<span class="kw">interface</span> <span class="type">Incident</span> {
+  id: <span class="type">string</span>;
+  title: <span class="type">string</span>;
+  status: <span class="str">'Open'</span> | <span class="str">'Closed'</span> | <span class="str">'In Progress'</span>;
+  priority: <span class="num">1</span> | <span class="num">2</span> | <span class="num">3</span>;
+}
+
+<span class="cm">// Type alias for a record map</span>
+<span class="kw">type</span> <span class="type">TicketMap</span> = <span class="type">Record</span>&lt;<span class="type">string</span>, <span class="type">Incident</span>&gt;;
+
+<span class="kw">const</span> tickets: <span class="type">TicketMap</span> = {
+  INC001: { id: <span class="str">'INC001'</span>, title: <span class="str">'Login broken'</span>, status: <span class="str">'Open'</span>, priority: <span class="num">1</span> },
+};
+
+<span class="cm">// Generic helper — works for any response type</span>
+<span class="kw">async function</span> <span class="fn">parseJSON</span>&lt;<span class="type">T</span>&gt;(res: <span class="type">APIResponse</span>): <span class="type">Promise</span>&lt;<span class="type">T</span>&gt; {
+  <span class="kw">return</span> res.<span class="fn">json</span>() <span class="kw">as</span> <span class="type">Promise</span>&lt;<span class="type">T</span>&gt;;
+}
+
+<span class="cm">// Usage</span>
+<span class="kw">const</span> data = <span class="kw">await</span> <span class="fn">parseJSON</span>&lt;<span class="type">Incident</span>&gt;(response);`,
+      tip:'Use <strong>union types</strong> like <code>"Open" | "Closed"</code> instead of <code>string</code> for status fields — TypeScript will catch typos at compile time.',
+      quiz:{q:'What does the Record<string, Incident> type represent?',opts:['An array of incidents','An object with string keys and Incident values','A Map class instance','A typed tuple'],correct:1,exp:'Record<K, V> is a utility type that creates an object type with keys of type K and values of type V.'}
+    }
+  ],
+  'lesson-ts2': [
+    {
+      code:`<span class="cm">// All Playwright actions return Promises</span>
+<span class="fn">test</span>(<span class="str">'parallel navigation'</span>, <span class="kw">async</span> ({ page, context }) => {
+  <span class="cm">// Sequential (slower)</span>
+  <span class="kw">await</span> page.<span class="fn">goto</span>(<span class="str">'/dashboard'</span>);
+  <span class="kw">await</span> page.<span class="fn">waitForLoadState</span>(<span class="str">'networkidle'</span>);
+
+  <span class="cm">// Parallel API + UI setup</span>
+  <span class="kw">const</span> [uiPage, apiData] = <span class="kw">await</span> <span class="type">Promise</span>.<span class="fn">all</span>([
+    context.<span class="fn">newPage</span>(),
+    request.<span class="fn">get</span>(<span class="str">'/api/tickets'</span>),
+  ]);
+
+  <span class="cm">// Error handling in async tests</span>
+  <span class="kw">try</span> {
+    <span class="kw">await</span> page.<span class="fn">getByRole</span>(<span class="str">'button'</span>).<span class="fn">click</span>({ timeout: <span class="num">5000</span> });
+  } <span class="kw">catch</span> (e) {
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'Button not found within timeout'</span>);
+    <span class="kw">throw</span> e; <span class="cm">// always re-throw in tests</span>
+  }
+});`,
+      tip:'Use <code>Promise.all()</code> for independent async operations — it can speed up your tests significantly.',
+      quiz:{q:'What happens if you forget "await" before page.click()?',opts:['Test fails immediately','Test passes with a warning','The Promise is returned but not executed — test may pass incorrectly','TypeScript error is thrown'],correct:2,exp:'Without await, the Promise is created but not awaited — your test continues immediately and may assert before the action completes.'}
+    }
+  ],
+  'lesson-bdd1': [
+    {
+      code:`<span class="cm"># features/incident.feature</span>
+<span class="str">Feature:</span> ServiceNow Incident Management
+
+  <span class="str">@SmokeTest</span>
+  <span class="str">Scenario:</span> Successfully create a new incident
+    <span class="kw">Given</span> the ServiceNow MCP is active
+    <span class="kw">And</span> I am logged in as a valid user
+    <span class="kw">When</span> I submit a new incident with title <span class="str">"Scanner not working"</span>
+    <span class="kw">Then</span> the incident should be created with status <span class="str">"Open"</span>
+
+  <span class="str">@DataDriven</span>
+  <span class="str">Scenario Outline:</span> Verify ticket status after closure
+    <span class="kw">Given</span> ticket <span class="str">"&lt;ticket_id&gt;"</span> exists in the system
+    <span class="kw">When</span> I close the ticket
+    <span class="kw">Then</span> the status should be <span class="str">"&lt;expected_status&gt;"</span>
+
+    <span class="str">Examples:</span>
+      | ticket_id   | expected_status |
+      | INC44794691 | Closed          |
+      | INC47190344 | Closed          |`,
+      tip:'Tags like <code>@SmokeTest</code> let you run subsets: <code>npx playwright test --grep "@SmokeTest"</code>. Use them to separate fast checks from full regression.',
+      quiz:{q:'In playwright-bdd, how do you run only @SmokeTest scenarios?',opts:['npx bddgen --tag SmokeTest','Set tags: "@SmokeTest" in defineBddConfig','npx playwright test --smoke','Both A and B'],correct:1,exp:'Tags are filtered via the tags property in defineBddConfig() or via the TAGS env variable if configured that way.'}
+    }
+  ],
+  'lesson-bdd2': [
+    {
+      code:`<span class="cm">// steps/incidents.steps.ts</span>
+<span class="kw">import</span> { <span class="fn">createBdd</span>, <span class="fn">test</span> } <span class="kw">from</span> <span class="str">'playwright-bdd'</span>
+<span class="kw">import</span> { <span class="fn">expect</span> } <span class="kw">from</span> <span class="str">'@playwright/test'</span>
+
+<span class="kw">const</span> { <span class="type">Given</span>, <span class="type">When</span>, <span class="type">Then</span> } = <span class="fn">createBdd</span>(test)
+
+<span class="cm">// Shared state — module-level variables</span>
+<span class="kw">let</span> incidentId: <span class="type">string</span>
+<span class="kw">let</span> responseStatus: <span class="type">number</span>
+
+<span class="type">Given</span>(<span class="str">'the ServiceNow MCP is active'</span>, <span class="kw">async</span> () => {
+  <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'✅ MCP connected'</span>)
+})
+
+<span class="type">When</span>(
+  <span class="str">'I submit a new incident with title {string}'</span>,
+  <span class="kw">async</span> ({}, title: <span class="type">string</span>) => {
+    <span class="cm">// {string} captures the quoted value from Gherkin</span>
+    <span class="fn">expect</span>(title).<span class="fn">toBeTruthy</span>()
+    responseStatus = <span class="num">201</span>
+    incidentId = <span class="str">'INC99999'</span>
+  }
+)
+
+<span class="type">Then</span>(
+  <span class="str">'the incident should be created with status {string}'</span>,
+  <span class="kw">async</span> ({}, expectedStatus: <span class="type">string</span>) => {
+    <span class="fn">expect</span>(responseStatus).<span class="fn">toBe</span>(<span class="num">201</span>)
+    <span class="fn">expect</span>(expectedStatus).<span class="fn">toBe</span>(<span class="str">'Open'</span>)
+    <span class="fn">console</span>.<span class="fn">log</span>(<span class="str">\`✅ \${incidentId} created\`</span>)
+  }
+)`,
+      tip:'Always use <code>{string}</code>, <code>{int}</code>, <code>{float}</code> parameters in step patterns — never regex-only. They are cleaner and more readable.',
+      quiz:{q:'Why does the step handler use async ({}, title: string) — what is the empty {}?',opts:['A bug in the code','Playwright page fixture (destructured)','The createBdd context object','An unused DataTable parameter'],correct:1,exp:'The first argument in playwright-bdd step callbacks is the fixtures object — {} destructures it to nothing if you don\'t need page or request.'}
+    }
+  ],
+  'lesson-adv1': [
+    {
+      code:`<span class="cm">// fixtures/auth.ts — custom fixtures</span>
+<span class="kw">import</span> { <span class="fn">test</span> <span class="kw">as</span> base, <span class="type">Page</span> } <span class="kw">from</span> <span class="str">'@playwright/test'</span>
+<span class="kw">import</span> { <span class="type">LoginPage</span> } <span class="kw">from</span> <span class="str">'../pages/LoginPage'</span>
+
+<span class="kw">type</span> <span class="type">Fixtures</span> = { authenticatedPage: <span class="type">Page</span> }
+
+<span class="kw">export const</span> test = base.<span class="fn">extend</span>&lt;<span class="type">Fixtures</span>&gt;({
+  authenticatedPage: <span class="kw">async</span> ({ page }, use) => {
+    <span class="cm">// SETUP — runs before each test using this fixture</span>
+    <span class="kw">const</span> loginPage = <span class="kw">new</span> <span class="type">LoginPage</span>(page);
+    <span class="kw">await</span> loginPage.<span class="fn">login</span>(
+      process.env.TEST_USER!,
+      process.env.TEST_PASS!
+    );
+    <span class="cm">// Hand control to the test</span>
+    <span class="kw">await</span> <span class="fn">use</span>(page);
+    <span class="cm">// TEARDOWN — runs after each test</span>
+    <span class="kw">await</span> page.<span class="fn">goto</span>(<span class="str">'/logout'</span>);
+  }
+})
+
+<span class="cm">// tests/dashboard.spec.ts</span>
+<span class="kw">import</span> { test } <span class="kw">from</span> <span class="str">'../fixtures/auth'</span>
+<span class="fn">test</span>(<span class="str">'dashboard loads for logged in user'</span>, <span class="kw">async</span> ({ authenticatedPage }) => {
+  <span class="kw">await</span> <span class="fn">expect</span>(authenticatedPage.<span class="fn">getByRole</span>(<span class="str">'heading'</span>)).<span class="fn">toBeVisible</span>()
+})`,
+      tip:'Fixtures are the Playwright way to share setup/teardown. They replace <strong>beforeEach/afterEach</strong> and make dependencies explicit.',
+      quiz:{q:'Where does the teardown code go in a fixture?',opts:['In afterAll()','After the "await use()" call','In a separate cleanup file','In test.afterEach()'],correct:1,exp:'Code after "await use()" runs as teardown — Playwright awaits it after the test completes.'}
+    }
+  ],
+  'lesson-adv2': [
+    {
+      code:`<span class="cm"># .github/workflows/playwright.yml</span>
+<span class="prop">name:</span> Playwright Tests
+<span class="prop">on:</span>
+  <span class="prop">push:</span>
+    <span class="prop">branches:</span> [main, develop]
+  <span class="prop">pull_request:</span>
+    <span class="prop">branches:</span> [main]
+
+<span class="prop">jobs:</span>
+  <span class="prop">test:</span>
+    <span class="prop">runs-on:</span> ubuntu-latest
+    <span class="prop">steps:</span>
+      - <span class="prop">uses:</span> actions/checkout@v4
+      - <span class="prop">uses:</span> actions/setup-node@v4
+        <span class="prop">with:</span>
+          <span class="prop">node-version:</span> <span class="num">20</span>
+      - <span class="prop">run:</span> npm ci
+      - <span class="prop">run:</span> npx playwright install --with-deps
+      - <span class="prop">run:</span> npx bddgen &amp;&amp; npx playwright test
+        <span class="prop">env:</span>
+          <span class="prop">TEST_USER:</span> <span class="str">\${{ secrets.TEST_USER }}</span>
+          <span class="prop">TEST_PASS:</span> <span class="str">\${{ secrets.TEST_PASS }}</span>
+      - <span class="prop">uses:</span> actions/upload-artifact@v4
+        <span class="kw">if:</span> always()
+        <span class="prop">with:</span>
+          <span class="prop">name:</span> playwright-report
+          <span class="prop">path:</span> playwright-report/`,
+      tip:'Always use <code>if: always()</code> for report uploads so you get results even on test failure.',
+      quiz:{q:'Why run npx bddgen before npx playwright test in CI?',opts:['To install dependencies','To generate .spec files from .feature files','To validate TypeScript','To build the project'],correct:1,exp:'bddgen generates the Playwright spec files from Gherkin feature files. Without this step, CI won\'t find any tests to run.'}
+    }
+  ]
+};
+
+function renderContent(lessonId){
+  currentLesson = lessonId;
+  const bodyEl = document.getElementById(lessonId.replace('lesson-','').replace('-','')+'-body') 
+    || document.getElementById(lessonId.split('-').slice(1).join('')+'-body');
+  if(!bodyEl) return;
+
+  // Build body ID properly
+  const parts = lessonId.replace('lesson-','').split('-');
+  const bid = parts[0]+parts[1]+'-body';
+  const bodyEl2 = document.getElementById(bid);
+  if(!bodyEl2) return;
+
+  const variants = EXAMPLES[lessonId];
+  if(!variants||!variants.length) return;
+  const ex = variants[Math.floor(Math.random()*variants.length)];
+  const concepts = LESSON_CONCEPTS[lessonId]||{title:'Concept',text:'Core concept for this lesson.'};
+
+  bodyEl2.innerHTML =
+    conceptBlock(concepts.title, concepts.text) +
+    codeBlock('TypeScript',ex.code) +
+    tipBlock('💡',ex.tip) +
+    quizBlock(ex.quiz.q,ex.quiz.opts,ex.quiz.correct,ex.quiz.exp);
+}
+
+const LESSON_CONCEPTS = {
+  'lesson-ui1':{title:'WHY LOCATORS MATTER',text:'A locator finds elements on the page. Playwright\'s locators are <strong>lazy</strong> and <strong>auto-retrying</strong> — they don\'t look for the element until you perform an action. The priority order: <code>getByRole</code> › <code>getByLabel</code> › <code>getByPlaceholder</code> › <code>getByText</code> › <code>getByTestId</code> › CSS/XPath. Higher priority = more resilient.'},
+  'lesson-ui2':{title:'ACTIONS VS ASSERTIONS',text:'<strong>Actions</strong> interact with the page: <code>click()</code>, <code>fill()</code>, <code>press()</code>, <code>selectOption()</code>, <code>hover()</code>. <strong>Assertions</strong> verify state: <code>toBeVisible()</code>, <code>toHaveText()</code>, <code>toHaveURL()</code>. All Playwright assertions have <strong>built-in waiting</strong> — they retry until the expected condition is met or the timeout expires.'},
+  'lesson-ui3':{title:'PAGE OBJECT MODEL',text:'POM is a design pattern that creates an <strong>abstraction layer</strong> between your test logic and the page UI. Each page gets its own class with locators as properties and user actions as methods. When the UI changes, you update only the page class — not every test that uses it.'},
+  'lesson-api1':{title:'API TESTING WITHOUT A BROWSER',text:'Playwright\'s <code>APIRequestContext</code> lets you make HTTP calls without launching a browser. It shares session state, cookies, and headers. Ideal for: setting up test data, validating service integrations (like ServiceNow MCP), or testing REST APIs independently from the UI.'},
+  'lesson-api2':{title:'RESPONSE VALIDATION',text:'Beyond status codes, validate: <code>response.json()</code> structure, specific field values, headers, and response timing. Playwright provides <code>toBeOK()</code> for 2xx checks and full JSON body access. Chaining API calls (create → use ID → update) tests real workflows.'},
+  'lesson-ts1':{title:'WHY TYPE EVERYTHING',text:'TypeScript gives you <strong>compile-time safety</strong>. In Playwright tests, typed interfaces for API responses mean your IDE catches wrong field names before the test runs. Use <code>interface</code> for object shapes, <code>type</code> for unions/aliases, and <strong>generics</strong> for reusable utilities.'},
+  'lesson-ts2':{title:'ASYNC IS EVERYWHERE',text:'Playwright is entirely async — every page interaction, every API call returns a Promise. <strong>await</strong> pauses execution until the Promise resolves. <code>Promise.all()</code> runs multiple async operations in parallel. Always <code>await</code> or you risk asserting before the action completes.'},
+  'lesson-bdd1':{title:'BDD: BEHAVIOUR DRIVEN DEVELOPMENT',text:'BDD bridges the gap between business requirements and test code. <strong>Feature files</strong> (Gherkin) are written in plain English understood by everyone. <code>playwright-bdd</code> generates Playwright specs from them. Tags (<code>@SmokeTest</code>, <code>@Regression</code>) enable targeted test runs.'},
+  'lesson-bdd2':{title:'STEP DEFINITIONS',text:'Step definitions connect Gherkin phrases to TypeScript code. <code>createBdd(test)</code> from <code>playwright-bdd</code> gives you <code>Given/When/Then</code> that have access to Playwright fixtures. Parameter expressions like <code>{string}</code> and <code>{int}</code> extract values from the Gherkin step text automatically.'},
+  'lesson-adv1':{title:'FIXTURES: THE PLAYWRIGHT WAY',text:'Fixtures are reusable pieces of test context — a logged-in page, a seeded database, a mocked API. They use the <code>test.extend()</code> pattern. Code before <code>await use()</code> is setup, code after is teardown. Playwright handles cleanup automatically, even on test failure.'},
+  'lesson-adv2':{title:'CI/CD INTEGRATION',text:'Playwright tests run headlessly in CI. Key steps: install Node → <code>npm ci</code> → install browsers (<code>npx playwright install</code>) → <strong>run bddgen</strong> → run tests → upload HTML report. Store credentials in CI secrets, never hardcode them. Always upload reports even on failure.'},
+};
+
+// ─── INTERVIEW QUESTIONS ──────────────────────────────────────────────────────
+const IQ = [
+  {cat:'ui',diff:'easy',q:'What is the difference between page.locator() and page.$()?',a:'<code>page.locator()</code> is the modern Playwright API that returns a <code>Locator</code> object with auto-waiting and retry logic. <code>page.$()</code> is the legacy ElementHandle API that does NOT auto-wait — it returns null immediately if not found. Always prefer <code>locator()</code>.'},
+  {cat:'ui',diff:'easy',q:'What does auto-waiting mean in Playwright?',a:'Before performing an action like <code>click()</code>, Playwright automatically waits for the element to be: visible, stable (not moving), enabled, and receiving events. This eliminates most explicit waits from your tests.'},
+  {cat:'ui',diff:'med',q:'When would you use getByTestId over getByRole?',a:'Use <code>getByTestId</code> when: (1) there is no semantic role for the element, (2) the text changes frequently, or (3) multiple elements share the same role. Add <code>data-testid</code> attributes specifically for testing when other locators are fragile.'},
+  {cat:'ui',diff:'med',q:'How do you handle a dropdown (select element) in Playwright?',a:'Use <code>locator.selectOption(value)</code> for native <code>&lt;select&gt;</code>. For custom dropdowns: click to open, then click the option. For multi-select: <code>selectOption([\'opt1\',\'opt2\'])</code>.'},
+  {cat:'ui',diff:'med',q:'How do you verify a checkbox is checked?',a:'<code>await expect(page.getByRole("checkbox")).toBeChecked()</code>. To toggle: <code>await page.getByRole("checkbox").check()</code> or <code>.uncheck()</code>. Use <code>.setChecked(bool)</code> to set a specific state regardless of current.'},
+  {cat:'ui',diff:'hard',q:'What is the difference between page.waitForSelector() and expect(locator).toBeVisible()?',a:'<code>waitForSelector()</code> returns an ElementHandle (legacy, avoid). <code>expect(locator).toBeVisible()</code> is an assertion with built-in retry — it retries until visible or timeout. Prefer assertions over explicit waits.'},
+  {cat:'ui',diff:'hard',q:'How do you handle file uploads in Playwright?',a:'<code>await page.getByLabel("Upload").setInputFiles("/path/to/file.pdf")</code>. For multiple files: pass an array. For filechooser events: use <code>page.waitForEvent("filechooser")</code> before triggering the UI.'},
+  {cat:'ui',diff:'hard',q:'What is a Locator vs an ElementHandle in Playwright?',a:'A <strong>Locator</strong> is a description of how to find elements — it is lazy and re-queries the DOM on every action with auto-waiting. An <strong>ElementHandle</strong> is a direct reference to a DOM node at a specific point in time — it can become stale. Always use Locators.'},
+  {cat:'api',diff:'easy',q:'How do you make a GET request in Playwright without a browser?',a:'Use <code>const res = await request.get("/api/endpoint")</code> inside a test. The <code>request</code> fixture is available automatically. Or create a dedicated context: <code>playwright.request.newContext({ baseURL, extraHTTPHeaders })</code>.'},
+  {cat:'api',diff:'easy',q:'What is APIRequestContext used for?',a:'It provides HTTP methods (<code>get, post, put, patch, delete</code>) for testing REST APIs without a browser. It maintains cookies, handles redirects, and supports all standard HTTP features.'},
+  {cat:'api',diff:'med',q:'How do you assert a 401 response in Playwright API tests?',a:'<code>expect(response.status()).toBe(401)</code> or check the response body: <code>const body = await response.json(); expect(body.error).toBeTruthy()</code>. Note: <code>toBeOK()</code> would fail here — use <code>status()</code> directly for non-2xx assertions.'},
+  {cat:'api',diff:'med',q:'How do you handle authentication in API tests?',a:'Preferred: pass headers via <code>extraHTTPHeaders</code> in <code>request.newContext()</code>. Common patterns: Basic Auth header, Bearer token, or cookie-based auth. Store credentials in environment variables, never hardcode.'},
+  {cat:'api',diff:'hard',q:'How would you reuse an authenticated API session across all tests in a file?',a:'Create the context in <code>test.beforeAll()</code>, use it in all tests, and dispose in <code>test.afterAll()</code>: <code>apiContext = await playwright.request.newContext(...)</code>. Share via module-level variable.'},
+  {cat:'api',diff:'hard',q:'What is the difference between request fixture and playwright.request.newContext()?',a:'The <code>request</code> fixture is automatically provided per test, fresh each time. <code>newContext()</code> lets you create a reusable context with shared headers/cookies that persists across tests — important for authenticated scenarios.'},
+  {cat:'ts',diff:'easy',q:'What is the difference between type and interface in TypeScript?',a:'Both define object shapes. Key differences: (1) <code>interface</code> supports declaration merging; (2) <code>type</code> supports unions/intersections more naturally; (3) <code>interface</code> gives slightly better error messages. For Playwright models, either works — be consistent.'},
+  {cat:'ts',diff:'easy',q:'Why are Playwright methods async?',a:'Playwright communicates with the browser over a protocol (CDP/CDP2). Every browser interaction involves network round-trips. Async/await lets JavaScript continue executing other code while waiting for browser responses.'},
+  {cat:'ts',diff:'med',q:'What is a generic type and when would you use one in Playwright tests?',a:'Generics create reusable, type-safe functions. Example: <code>async function parseBody&lt;T&gt;(res: APIResponse): Promise&lt;T&gt;</code> — works with any response shape while preserving type info. Use for response parsers, data helpers, and fixture factories.'},
+  {cat:'ts',diff:'med',q:'What does the ! (non-null assertion) operator do in TypeScript?',a:'<code>process.env.TEST_USER!</code> tells TypeScript "I guarantee this is not null/undefined." Use sparingly and only when you are certain — incorrect use causes runtime errors. For env variables, prefer a validation helper that throws meaningful errors.'},
+  {cat:'bdd',diff:'easy',q:'What is the purpose of Given/When/Then in BDD?',a:'<strong>Given</strong> sets up preconditions (system state). <strong>When</strong> describes the action/event being tested. <strong>Then</strong> defines the expected outcome. <strong>And/But</strong> extend any step. This structure makes tests readable as business scenarios.'},
+  {cat:'bdd',diff:'easy',q:'What is playwright-bdd and why use it over Cucumber?',a:'<code>playwright-bdd</code> generates Playwright test files from Gherkin feature files. Unlike Cucumber-style, it gives you full access to Playwright fixtures (<code>page, request, context</code>) inside step definitions and uses the native Playwright test runner with parallel execution and HTML reports.'},
+  {cat:'bdd',diff:'med',q:'What causes "Missing step definitions" error in bddgen?',a:'The Gherkin step text in the feature file does not exactly match any step definition pattern. Common causes: (1) extra/double spaces in the feature file, (2) missing or wrong {string}/{int} parameters, (3) step file not included in the steps glob in playwright.config.ts.'},
+  {cat:'bdd',diff:'med',q:'How do Scenario Outlines work in playwright-bdd?',a:'Scenario Outline with Examples table generates one test per row. The &lt;placeholder&gt; values are substituted at runtime. In the step definition, use <code>{string}</code> to capture the value. playwright-bdd generates a separate test case for each Examples row.'},
+  {cat:'bdd',diff:'hard',q:'How do you share state between steps in playwright-bdd?',a:'Use module-level variables (let credentials: string) — they persist within a test run. For complex state, use a context object. Avoid class-based World as in Cucumber — playwright-bdd uses functional step definitions with shared module scope.'},
+  {cat:'bdd',diff:'hard',q:'How do you use Playwright fixtures inside BDD step definitions?',a:'Destructure fixtures from the first argument: <code>Given("...", async ({ page, request }) => { ... })</code>. The first argument is always the fixtures object. If you don\'t need any fixture, use <code>async ({}, param: string)</code> with empty destructuring.'},
+  {cat:'adv',diff:'med',q:'What is a Playwright fixture and how does it differ from beforeEach?',a:'Fixtures are composable, reusable pieces of test context using <code>test.extend()</code>. Unlike <code>beforeEach</code>, they are: (1) explicit in the test signature, (2) only set up when requested, (3) composable — fixtures can depend on other fixtures, (4) have automatic teardown.'},
+  {cat:'adv',diff:'med',q:'How do you run tests in parallel in Playwright?',a:'Playwright runs test files in parallel by default. Control with: <code>workers: 4</code> in playwright.config.ts. For tests within a file to run in parallel: <code>test.describe.parallel()</code>. Ensure tests are independent — no shared mutable state.'},
+  {cat:'adv',diff:'hard',q:'How do you handle flaky tests in Playwright?',a:'Strategies: (1) add <code>retries: 2</code> in config, (2) identify root cause with trace viewer (<code>trace: "retain-on-failure"</code>), (3) replace explicit waits with assertions, (4) ensure test isolation (no shared state), (5) use <code>--headed</code> to debug locally.'},
+  {cat:'adv',diff:'hard',q:'What is the Playwright trace viewer and when should you use it?',a:'The trace viewer records a full test execution including DOM snapshots, network requests, console logs, and screenshots. Enable with <code>trace: "retain-on-failure"</code> in config. Open with <code>npx playwright show-trace trace.zip</code>. Essential for debugging CI failures.'},
+  {cat:'adv',diff:'hard',q:'How would you set up a global authentication state to avoid logging in for every test?',a:'Use <code>globalSetup</code> to log in once and save storage state: <code>await page.context().storageState({ path: "auth.json" })</code>. In playwright.config.ts: <code>use: { storageState: "auth.json" }</code>. Tests start already authenticated.'},
+];
+
+let currentCat = 'all';
+function filterIQ(cat, btn){
+  currentCat = cat;
+  document.querySelectorAll('.iq-tag').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  renderIQ();
+}
+function renderIQ(){
+  const list = document.getElementById('iq-list');
+  if(!list) return;
+  const filtered = currentCat==='all' ? IQ : IQ.filter(q=>q.cat===currentCat);
+  list.innerHTML = filtered.map((q,i)=>`
+    <div class="iq-card" id="iq-${i}">
+      <div class="iq-q-row" onclick="toggleIQ(${i})">
+        <div class="iq-q-text">${q.q}<span class="iq-diff diff-${q.diff}">${q.diff}</span></div>
+        <div class="iq-chevron">▼</div>
+      </div>
+      <div class="iq-answer" id="iq-ans-${i}">${q.a}</div>
+    </div>
+  `).join('');
+}
+function toggleIQ(i){
+  const card = document.getElementById('iq-'+i);
+  const ans = document.getElementById('iq-ans-'+i);
+  card.classList.toggle('open');
+  ans.classList.toggle('show');
+}
+
+// ─── RENDER IDs ──────────────────────────────────────────────────────────────
+function renderContent(lessonId){
+  currentLesson = lessonId;
+  if(lessonId==='interview'){renderIQ();return;}
+  // Map lesson id to body element
+  const idMap = {
+    'lesson-ui1':'ui1','lesson-ui2':'ui2','lesson-ui3':'ui3',
+    'lesson-api1':'api1','lesson-api2':'api2',
+    'lesson-ts1':'ts1','lesson-ts2':'ts2',
+    'lesson-bdd1':'bdd1','lesson-bdd2':'bdd2',
+    'lesson-adv1':'adv1','lesson-adv2':'adv2',
+  };
+  const key = idMap[lessonId];
+  if(!key) return;
+  const bodyEl = document.getElementById(key+'-body');
+  if(!bodyEl) return;
+
+  const variants = EXAMPLES[lessonId];
+  if(!variants||!variants.length) return;
+  const ex = variants[Math.floor(Math.random()*variants.length)];
+  const concepts = LESSON_CONCEPTS[lessonId]||{title:'Concept',text:'Learn this concept.'};
+
+  bodyEl.innerHTML =
+    conceptBlock(concepts.title, concepts.text) +
+    codeBlock('TypeScript', ex.code) +
+    tipBlock('💡', ex.tip) +
+    quizBlock(ex.quiz.q, ex.quiz.opts, ex.quiz.correct, ex.quiz.exp);
+}
+
+// ─── CHAT ─────────────────────────────────────────────────────────────────────
+const chatHistory = [];
+
+function addMsg(role, text){
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg '+(role==='user'?'user':'');
+  const av = document.createElement('div');
+  av.className = 'msg-avatar '+(role==='user'?'user-av':'bot-av');
+  av.textContent = role==='user'?'S':'PA';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble '+(role==='user'?'user-bubble':'bot-bubble');
+  bubble.innerHTML = text.replace(/```(\w+)?\n?([\s\S]*?)```/g,(m,lang,code)=>`<pre>${code.trim()}</pre>`).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>');
+  div.appendChild(av); div.appendChild(bubble);
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function addTyping(){
+  const msgs = document.getElementById('chat-messages');
+  const div = document.createElement('div');
+  div.className = 'msg'; div.id = 'typing-indicator';
+  div.innerHTML = '<div class="msg-avatar bot-av">PA</div><div class="msg-bubble bot-bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function removeTyping(){ const t=document.getElementById('typing-indicator'); if(t) t.remove(); }
+
+async function sendChat(){
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if(!msg) return;
+  input.value = '';
+  document.getElementById('chat-send').disabled = true;
+  addMsg('user', msg);
+  chatHistory.push({role:'user',content:msg});
+  addTyping();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:'You are PlaywrightAcademy AI Tutor — a friendly, expert QA engineer specialising in Playwright with TypeScript, BDD (playwright-bdd), Gherkin, Page Object Model, API testing, CI/CD and ServiceNow test automation. Give concise, practical answers with code examples when helpful. Use code blocks with triple backticks for TypeScript code. Address the user as Sahanaa occasionally. Keep answers focused and actionable.',
+        messages: chatHistory
+      })
+    });
+    const data = await res.json();
+    removeTyping();
+    const reply = data.content?.[0]?.text || 'Sorry, I couldn\'t get a response. Please try again.';
+    chatHistory.push({role:'assistant',content:reply});
+    addMsg('bot', reply);
+  } catch(e) {
+    removeTyping();
+    addMsg('bot','⚠️ Connection error. Please check your network and try again.');
+  }
+  document.getElementById('chat-send').disabled = false;
+}
+
+function handleChatKey(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}
+}
+
+function sendChip(btn){
+  document.getElementById('chat-input').value = btn.textContent;
+  sendChat();
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+updateProgress();
+showPanel(state.currentPanel || 'home');
+</script>
+</body>
+</html>
