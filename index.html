@@ -240,10 +240,25 @@ pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;ove
 /* ── NEXT LESSON ── */
 .lesson-nav{display:flex;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
 
+/* ── HAMBURGER MENU ── */
+.hamburger{display:none;width:32px;height:32px;background:transparent;border:none;cursor:pointer;flex-direction:column;justify-content:center;align-items:center;gap:5px;color:var(--text2);transition:all .3s}
+.hamburger:hover{color:var(--text)}
+.hamburger-line{width:20px;height:2px;background:currentColor;border-radius:2px;transition:all .3s}
+.hamburger.active .hamburger-line:nth-child(1){transform:rotate(45deg) translate(7px, 7px)}
+.hamburger.active .hamburger-line:nth-child(2){opacity:0}
+.hamburger.active .hamburger-line:nth-child(3){transform:rotate(-45deg) translate(8px, -8px)}
+.sidebar.mobile-open{display:flex!important}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50}
+.overlay.active{display:block}
+
 /* ── RESPONSIVE ── */
 @media(max-width:720px){
   .shell{grid-template-columns:1fr}
-  .sidebar{position:relative;height:auto;flex-direction:row;flex-wrap:wrap}
+  .hamburger{display:flex}
+  .sidebar{position:fixed;left:0;top:60px;height:calc(100vh - 60px);width:260px;z-index:60;transform:translateX(-100%);transition:transform .3s ease;overflow-y:auto}
+  .sidebar.mobile-open{transform:translateX(0)}
+  .topbar{position:relative;z-index:100}
+  .main{z-index:1}
   .module-grid{grid-template-columns:1fr}
 }
 
@@ -260,6 +275,8 @@ pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;ove
 </head>
 <body>
 <div class="shell">
+
+<div class="overlay" id="overlay" onclick="closeMenu()"></div>
 
 <!-- SIDEBAR -->
 <aside class="sidebar">
@@ -307,6 +324,7 @@ pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;ove
       <div class="nav-section-label">Advanced</div>
       <div class="nav-item" onclick="showPanel('lesson-adv1')" id="nav-lesson-adv1"><div class="nav-dot"></div> Fixtures &amp; Hooks</div>
       <div class="nav-item" onclick="showPanel('lesson-adv2')" id="nav-lesson-adv2"><div class="nav-dot"></div> CI/CD Integration</div>
+      <div class="nav-item" onclick="showPanel('lesson-pdf')" id="nav-lesson-pdf"><div class="nav-dot"></div> PDF Concepts <span class="nav-badge badge-new">NEW</span></div>
     </div>
     <div class="nav-section">
       <div class="nav-section-label">Practice</div>
@@ -323,6 +341,11 @@ pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;ove
 <!-- MAIN -->
 <main class="main">
   <div class="topbar">
+    <button class="hamburger" id="hamburger" onclick="toggleMenu()">
+      <div class="hamburger-line"></div>
+      <div class="hamburger-line"></div>
+      <div class="hamburger-line"></div>
+    </button>
     <div class="topbar-title" id="topbar-title">Welcome to <span>Playwright Academy</span></div>
     <div class="topbar-actions">
       <button class="btn btn-ghost" onclick="resetProgress()">Reset</button>
@@ -376,6 +399,12 @@ pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;ove
           <div class="mc-title">Advanced Patterns</div>
           <div class="mc-desc">Fixtures, hooks, parallel runs, reporters, and CI/CD pipeline integration.</div>
           <div class="mc-meta"><span class="mc-tag tag-adv">2 lessons</span> <span>Advanced</span></div>
+        </div>
+        <div class="module-card adv" onclick="showPanel('lesson-pdf')">
+          <div class="mc-icon">📄</div>
+          <div class="mc-title">PDF Concepts</div>
+          <div class="mc-desc">Readable HTML notes for reliability, trace debugging, retries, and network mocking.</div>
+          <div class="mc-meta"><span class="mc-tag tag-adv">1 lesson</span> <span>Readable</span></div>
         </div>
         <div class="module-card" style="cursor:pointer" onclick="showPanel('interview')">
           <div class="mc-icon">🎯</div>
@@ -536,7 +565,21 @@ pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;ove
       <div class="lesson-body" id="adv2-body"></div>
       <div class="lesson-nav">
         <button class="btn btn-ghost" onclick="showPanel('lesson-adv1')">← Back</button>
-        <button class="btn btn-accent" onclick="markDone('lesson-adv2');showPanel('interview')">→ Interview Prep</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-adv2');showPanel('lesson-pdf')">Next: PDF Concepts →</button>
+      </div>
+    </div>
+
+    <!-- LESSON: PDF -->
+    <div class="panel" id="panel-lesson-pdf">
+      <div class="lesson-header">
+        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › Advanced › PDF Concepts</div>
+        <div class="lesson-title">Readable PDF Concepts</div>
+        <div class="lesson-meta"><span class="mc-tag tag-adv">Advanced</span><span>⏱ 8 min</span></div>
+      </div>
+      <div class="lesson-body" id="pdf-body"></div>
+      <div class="lesson-nav">
+        <button class="btn btn-ghost" onclick="showPanel('lesson-adv2')">← Back</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-pdf');showPanel('interview')">→ Interview Prep</button>
       </div>
     </div>
 
@@ -597,6 +640,31 @@ try { const s = JSON.parse(localStorage.getItem(STATE_KEY)||'{}'); state = {...s
 
 function saveState(){ try{localStorage.setItem(STATE_KEY,JSON.stringify(state));}catch(e){} }
 
+// ─── HAMBURGER MENU ──────────────────────────────────────────────────────────
+function toggleMenu(){
+  const sidebar = document.querySelector('.sidebar');
+  const hamburger = document.getElementById('hamburger');
+  const overlay = document.getElementById('overlay');
+  sidebar.classList.toggle('mobile-open');
+  hamburger.classList.toggle('active');
+  overlay.classList.toggle('active');
+}
+
+function closeMenu(){
+  const sidebar = document.querySelector('.sidebar');
+  const hamburger = document.getElementById('hamburger');
+  const overlay = document.getElementById('overlay');
+  sidebar.classList.remove('mobile-open');
+  hamburger.classList.remove('active');
+  overlay.classList.remove('active');
+}
+
+// Close menu when a nav item is clicked
+document.addEventListener('DOMContentLoaded', ()=>{
+  const navItems = document.querySelectorAll('.nav-item');
+  navItems.forEach(item=>item.addEventListener('click',closeMenu));
+});
+
 const TOTAL_LESSONS = 10;
 function updateProgress(){
   const pct = Math.round((state.done.length/TOTAL_LESSONS)*100);
@@ -635,6 +703,7 @@ const PANEL_TITLES = {
   'lesson-bdd2':'Step Definitions',
   'lesson-adv1':'Fixtures & Hooks',
   'lesson-adv2':'CI/CD Integration',
+  'lesson-pdf':'Readable PDF Concepts',
   'interview':'Interview Questions',
   'chat':'AI Tutor'
 };
@@ -1091,6 +1160,7 @@ const LESSON_CONCEPTS = {
   'lesson-bdd2':{title:'STEP DEFINITIONS',text:'Step definitions connect Gherkin phrases to TypeScript code. <code>createBdd(test)</code> from <code>playwright-bdd</code> gives you <code>Given/When/Then</code> that have access to Playwright fixtures. Parameter expressions like <code>{string}</code> and <code>{int}</code> extract values from the Gherkin step text automatically.'},
   'lesson-adv1':{title:'FIXTURES: THE PLAYWRIGHT WAY',text:'Fixtures are reusable pieces of test context — a logged-in page, a seeded database, a mocked API. They use the <code>test.extend()</code> pattern. Code before <code>await use()</code> is setup, code after is teardown. Playwright handles cleanup automatically, even on test failure.'},
   'lesson-adv2':{title:'CI/CD INTEGRATION',text:'Playwright tests run headlessly in CI. Key steps: install Node → <code>npm ci</code> → install browsers (<code>npx playwright install</code>) → <strong>run bddgen</strong> → run tests → upload HTML report. Store credentials in CI secrets, never hardcode them. Always upload reports even on failure.'},
+  'lesson-pdf':{title:'PDF CONCEPTS MADE READABLE',text:'This section turns the PDF ideas into practical notes: isolate tests to prevent shared-state issues, use retries sparingly for unstable UI checks, keep traces for failures, and mock network requests with <code>page.route()</code> when you need deterministic test data.'},
 };
 
 // ─── INTERVIEW QUESTIONS ──────────────────────────────────────────────────────
@@ -1164,7 +1234,7 @@ function renderContent(lessonId){
     'lesson-api1':'api1','lesson-api2':'api2',
     'lesson-ts1':'ts1','lesson-ts2':'ts2',
     'lesson-bdd1':'bdd1','lesson-bdd2':'bdd2',
-    'lesson-adv1':'adv1','lesson-adv2':'adv2',
+    'lesson-adv1':'adv1','lesson-adv2':'adv2','lesson-pdf':'pdf',
   };
   const key = idMap[lessonId];
   if(!key) return;
