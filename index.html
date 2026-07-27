@@ -861,56 +861,113 @@ const EXAMPLES = {
   ],
   'lesson-api1': [
     {
-      code:`<span class="cm">// API testing without a browser</span>
-<span class="kw">import</span> { <span class="fn">test</span>, <span class="fn">expect</span>, <span class="type">APIRequestContext</span> } <span class="kw">from</span> <span class="str">'@playwright/test'</span>;
-
-<span class="kw">let</span> apiContext: <span class="type">APIRequestContext</span>;
-
-<span class="fn">test.beforeAll</span>(<span class="kw">async</span> ({ playwright }) => {
-  apiContext = <span class="kw">await</span> playwright.request.<span class="fn">newContext</span>({
-    baseURL: <span class="str">'https://your-instance.service-now.com'</span>,
-    extraHTTPHeaders: {
-      <span class="str">'Authorization'</span>: <span class="str">'Basic '</span> + <span class="fn">btoa</span>(<span class="str">'user:password'</span>),
-      <span class="str">'Content-Type'</span>: <span class="str">'application/json'</span>,
-      <span class="str">'Accept'</span>: <span class="str">'application/json'</span>,
-    },
-  });
+      code:`<span class="cm">// Day 1: First API Test — GET with assertions</span>
+<span class="fn">test</span>(<span class="str">'GET single user returns 200'</span>, <span class="kw">async</span> ({ request }) => {
+  <span class="kw">const</span> response = <span class="kw">await</span> request.<span class="fn">get</span>(<span class="str">'https://reqres.in/api/users/2'</span>);
+  <span class="fn">expect</span>(response.<span class="fn">ok</span>()).<span class="fn">toBeTruthy</span>(); <span class="cm\">// status in 200-299 range</span>
+  <span class="fn">expect</span>(response.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">200</span>);
+  <span class="kw">const</span> body = <span class="kw">await</span> response.<span class="fn">json</span>();
+  <span class="fn">expect</span>(body.data.id).<span class="fn">toBe</span>(<span class="num">2</span>);
 });
 
-<span class="fn">test</span>(<span class="str">'GET incident by number'</span>, <span class="kw">async</span> () => {
-  <span class="kw">const</span> response = <span class="kw">await</span> apiContext.<span class="fn">get</span>(
-    <span class="str">'/api/now/table/incident?sysparm_query=number=INC0012345'</span>
-  );
-  <span class="kw">await</span> <span class="fn">expect</span>(response).<span class="fn">toBeOK</span>();
+<span class="cm">// Day 2: Full CRUD — POST creates new user</span>
+<span class="fn">test</span>(<span class="str">'POST creates new user with 201'</span>, <span class="kw">async</span> ({ request }) => {
+  <span class="kw">const</span> response = <span class="kw">await</span> request.<span class="fn">post</span>(<span class="str">'https://reqres.in/api/users'</span>, {
+    data: { name: <span class="str">'Priya Sharma'</span>, job: <span class="str">'QA Engineer'</span> }
+  });
+  <span class="fn">expect</span>(response.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">201</span>);
   <span class="kw">const</span> body = <span class="kw">await</span> response.<span class="fn">json</span>();
-  <span class="fn">expect</span>(body.result[<span class="num">0</span>].state).<span class="fn">toBe</span>(<span class="str">'1'</span>);
+  <span class="fn">expect</span>(body.name).<span class="fn">toBe</span>(<span class="str">'Priya Sharma'</span>);
+  <span class="fn">expect</span>(body.id).<span class="fn">toBeDefined</span>();
 });`,
-      tip:'Use <code>request.newContext()</code> in <strong>beforeAll</strong> to share auth headers across all tests without repeating setup.',
-      quiz:{q:'What method creates a reusable API context with shared headers?',opts:['page.request.get()','playwright.request.newContext()','test.use({request})','apiContext.create()'],correct:1,exp:'playwright.request.newContext() creates a new APIRequestContext you can reuse across tests with shared headers.'}
+      tip:'<strong>request fixture</strong> = your HTTP client (no browser). Methods: <code>.get()</code>, <code>.post()</code>, <code>.put()</code>, <code>.patch()</code>, <code>.delete()</code>. Always assert <code>response.ok()</code> or <code>response.status()</code> — non-2xx does NOT auto-fail tests. Status 201=Created.',
+      quiz:{q:'What does response.ok() check?',opts:['Only status 200','Any 2xx status (200-299)','Status < 400','Has a body'],correct:1,exp:'response.ok() returns true for ANY 2xx status (200-299), not just 200.'}
+    },
+    {
+      code:`<span class="cm">// Day 2: PUT updates existing — PATCH partial update</span>
+<span class="fn">test</span>(<span class="str">'PUT replaces full user'</span>, <span class="kw">async</span> ({ request }) => {
+  <span class="kw">const</span> update = <span class="kw">await</span> request.<span class="fn">put</span>(<span class="str">'https://reqres.in/api/users/2'</span>, {
+    data: { name: <span class="str">'Raj Kumar'</span>, job: <span class="str">'Senior QA'</span> }
+  });
+  <span class="fn">expect</span>(update.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">200</span>);
+  <span class="kw">const</span> body = <span class="kw">await</span> update.<span class="fn">json</span>();
+  <span class="fn">expect</span>(body.name).<span class="fn">toBe</span>(<span class="str">'Raj Kumar'</span>);
+});
+
+<span class="cm">// DELETE — remove resource</span>
+<span class="fn">test</span>(<span class="str">'DELETE returns 204 No Content'</span>, <span class="kw">async</span> ({ request }) => {
+  <span class="kw">const</span> response = <span class="kw">await</span> request.<span class="fn">delete</span>(<span class="str">'https://reqres.in/api/users/2'</span>);
+  <span class="fn">expect</span>(response.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">204</span>);
+  <span class="kw">const</span> body = <span class="kw">await</span> response.<span class="fn">text</span>();
+  <span class="fn">expect</span>(body).<span class="fn">toBe</span>(<span class="str">''</span>); <span class="cm\">// 204 has no body</span>
+});`,
+      tip:'<code>.put()</code> = full replacement, <code>.patch()</code> = partial update. Status 204=No Content (no response body). Combine with query params: <code>request.get(\'/users?role=admin\')</code> for filtering.',
+      quiz:{q:'What status code means successful deletion?',opts:['200','201','204','404'],correct:2,exp:'204 No Content is the standard response for successful DELETE.'}
     }
   ],
   'lesson-api2': [
     {
-      code:`<span class="cm">// POST → assert → extract ID → use in next call</span>
-<span class="fn">test</span>(<span class="str">'create then close incident'</span>, <span class="kw">async</span> ({ request }) => {
-  <span class="cm">// Step 1: Create incident</span>
-  <span class="kw">const</span> create = <span class="kw">await</span> request.<span class="fn">post</span>(<span class="str">'/api/now/table/incident'</span>, {
-    data: { short_description: <span class="str">'Test ticket'</span>, urgency: <span class="str">'2'</span> }
+      code:`<span class="cm">// Day 4-5: Chaining + Data-Driven Tests</span>
+<span class="fn">test</span>(<span class="str">'create, fetch, update, delete in one flow'</span>, <span class="kw">async</span> ({ request }) => {
+  <span class="cm">// Create</span>
+  <span class="kw">let</span> response = <span class="kw">await</span> request.<span class="fn">post</span>(<span class="str">'https://jsonplaceholder.typicode.com/posts'</span>, {
+    data: { title: <span class="str">'Test Post'</span>, body: <span class="str">'Content'</span>, userId: <span class="num">1</span> }
   });
-  <span class="fn">expect</span>(create.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">201</span>);
-  <span class="kw">const</span> { result } = <span class="kw">await</span> create.<span class="fn">json</span>();
-  <span class="kw">const</span> sysId = result.sys_id;
+  <span class="kw">const</span> { id } = <span class="kw">await</span> response.<span class="fn">json</span>();
+  
+  <span class="cm">// Read & Update</span>
+  response = <span class="kw">await</span> request.<span class="fn">put</span>(<span class="str">'https://jsonplaceholder.typicode.com/posts/'</span> + id, {
+    data: { title: <span class="str">'Updated'</span>, body: <span class="str">'New Content'</span> }
+  });
+  <span class="fn">expect</span>(response.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">200</span>);
+  
+  <span class="cm">// Delete & Verify 204</span>
+  response = <span class="kw">await</span> request.<span class="fn">delete</span>(<span class="str">'https://jsonplaceholder.typicode.com/posts/'</span> + id);
+  <span class="fn">expect</span>(response.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">200</span>);
+});
 
-  <span class="cm">// Step 2: Close it</span>
-  <span class="kw">const</span> close = <span class="kw">await</span> request.<span class="fn">patch</span>(<span class="str">\`/api/now/table/incident/\${sysId}\`</span>, {
-    data: { state: <span class="str">'7'</span>, close_code: <span class="str">'Solved (Permanently)'</span> }
+<span class="cm">// Data-Driven: Test multiple invalid payloads</span>
+<span class="kw">const</span> invalidPayloads = [{ name: <span class="str">''</span> }, { job: <span class="str">'QA'</span> }, {}];
+<span class="kw">for</span> (<span class="kw">const</span> payload <span class="kw">of</span> invalidPayloads) {
+  <span class="fn">test</span>(<span class="str\">'POST invalid payload handled'</span>, <span class="kw">async</span> ({ request }) => {
+    <span class="kw">const</span> res = <span class="kw">await</span> request.<span class="fn">post</span>(<span class="str\">'https://reqres.in/api/users'</span>, { data: payload });
+    <span class="fn">expect</span>([<span class="num">200</span>, <span class="num">201</span>, <span class="num">400</span>]).<span class="fn">toContain</span>(res.<span class="fn">status</span>());
   });
-  <span class="fn">expect</span>(close.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">200</span>);
-  <span class="kw">const</span> updated = <span class="kw">await</span> close.<span class="fn">json</span>();
-  <span class="fn">expect</span>(updated.result.state).<span class="fn">toBe</span>(<span class="str">'7'</span>);
+}`,
+      tip:'<strong>Chain Create → Get → Update → Delete</strong> to test real workflows. Extract ID from response: <code>const { id } = await response.json()</code>. Use <code>for ... of</code> loop with test data for parametrized tests — each iteration = one test.',
+      quiz:{q:'How do you pass data between chained API calls?',opts:['Global variable','Extract from response JSON','Hard-code IDs','Use fixtures only'],correct:1,exp:'Extract values (id, token, etc.) from the response JSON, then pass them to subsequent requests.'}
+    },
+    {
+      code:`<span class="cm">// Day 3: Bearer Token Auth (never hardcode!)</span>
+<span class="fn">test</span>(<span class="str">'GoRest: create user with bearer token'</span>, <span class="kw">async</span> ({ request }) => {
+  <span class="kw">const</span> response = <span class="kw">await</span> request.<span class="fn">post</span>(<span class="str">'https://gorest.co.in/public/v2/users'</span>, {
+    headers: { Authorization: <span class="str\">'Bearer '\" + process.env.GOREST_TOKEN },
+    data: {
+      name: <span class="str\">'Priya Sharma'</span>,
+      email: <span class="str\">'priya.'</span> + Date.<span class="fn\">now</span>() + <span class="str\">'@example.com'</span>,
+      status: <span class="str\">'active'</span>
+    }
+  });
+  <span class="fn">expect</span>(response.<span class="fn">status</span>()).<span class="fn">toBe</span>(<span class="num">201</span>);
+});
+
+<span class="cm">// Day 6: test.step() for readable multi-step reports</span>
+<span class="fn">test</span>(<span class="str\">'readable multi-step with test.step'</span>, <span class="kw">async</span> ({ request }) => {
+  <span class="kw">let</span> userId;
+  <span class="kw">await</span> test.<span class="fn\">step</span>(<span class="str\">'create user'</span>, <span class="kw">async</span> () => {
+    <span class="kw">const</span> res = <span class="kw">await</span> request.<span class="fn\">post</span>(<span class="str\">'https://reqres.in/api/users'</span>, {
+      data: { name: <span class="str\">'QA'</span>, job: <span class="str\">'Test'</span> }
+    });
+    ({ id: userId } = <span class="kw">await</span> res.<span class="fn\">json</span>());
+  });
+  <span class="kw">await</span> test.<span class="fn\">step</span>(<span class="str\">'verify < 1s latency'</span>, <span class="kw">async</span> () => {
+    <span class="kw">const</span> start = Date.<span class="fn\">now</span>();
+    <span class="kw">await</span> request.<span class="fn\">get</span>(<span class="str\">'https://reqres.in/api/users/'</span> + userId);
+    <span class="fn\">expect</span>(Date.<span class="fn\">now</span>() - start).<span class="fn\">toBeLessThan</span>(<span class="num\">1000</span>);
+  });
 });`,
-      tip:'Chain API calls by extracting <strong>sys_id</strong> from the create response and passing it to subsequent calls — no hardcoding.',
-      quiz:{q:'Which method checks status 200-299 in one call?',opts:['expect(res).toBe(200)','expect(res).toBeOK()','expect(res.status()).toBeGood()','expect(res).toHaveStatusCode()'],correct:1,exp:'toBeOK() asserts the response status is in the 200-299 range — great for success checks without specifying exact codes.'}
+      tip:'<strong>Never hardcode tokens</strong> — use <code>process.env</code> from .env file (add to .gitignore). <strong>test.step()</strong> makes HTML reports readable. <strong>Negative testing:</strong> 404s, 400s, missing auth are often MORE valuable than happy-path.',
+      quiz:{q:'Why is negative testing important?',opts:['Faster to run','Catches edge cases/errors','Easier to write','Required for CI'],correct:1,exp:'Negative tests verify error handling, boundary conditions, and what happens when things go wrong.'}
     }
   ],
   'lesson-ts1': [
@@ -1126,8 +1183,8 @@ const LESSON_CONCEPTS = {
   'lesson-ui1':{title:'WHY LOCATORS MATTER',text:'A locator finds elements on the page. Playwright\'s locators are <strong>lazy</strong> and <strong>auto-retrying</strong> — they don\'t look for the element until you perform an action. The priority order: <code>getByRole</code> › <code>getByLabel</code> › <code>getByPlaceholder</code> › <code>getByText</code> › <code>getByTestId</code> › CSS/XPath. Higher priority = more resilient.'},
   'lesson-ui2':{title:'ACTIONS VS ASSERTIONS',text:'<strong>Actions</strong> interact with the page: <code>click()</code>, <code>fill()</code>, <code>press()</code>, <code>selectOption()</code>, <code>hover()</code>. <strong>Assertions</strong> verify state: <code>toBeVisible()</code>, <code>toHaveText()</code>, <code>toHaveURL()</code>. All Playwright assertions have <strong>built-in waiting</strong> — they retry until the expected condition is met or the timeout expires.'},
   'lesson-ui3':{title:'PAGE OBJECT MODEL',text:'POM is a design pattern that creates an <strong>abstraction layer</strong> between your test logic and the page UI. Each page gets its own class with locators as properties and user actions as methods. When the UI changes, you update only the page class — not every test that uses it.'},
-  'lesson-api1':{title:'API TESTING WITHOUT A BROWSER',text:'Playwright\'s <code>APIRequestContext</code> lets you make HTTP calls without launching a browser. It shares session state, cookies, and headers. Ideal for: setting up test data, validating service integrations (like ServiceNow MCP), or testing REST APIs independently from the UI.'},
-  'lesson-api2':{title:'RESPONSE VALIDATION',text:'Beyond status codes, validate: <code>response.json()</code> structure, specific field values, headers, and response timing. Playwright provides <code>toBeOK()</code> for 2xx checks and full JSON body access. Chaining API calls (create → use ID → update) tests real workflows.'},
+  'lesson-api1':{title:'FULL CRUD + AUTHENTICATION PATTERNS',text:'Master all HTTP methods: GET, POST, PUT, PATCH, DELETE without a browser. <strong>Auth patterns:</strong> (1) Bearer token in <code>extraHTTPHeaders</code> — never hardcode, use <code>process.env</code> from .env file. (2) Basic auth via <code>httpCredentials</code>. (3) Login endpoint returning token to reuse. Key: <code>request.newContext({ baseURL, extraHTTPHeaders })</code> shares context across tests. Status codes: <strong>201</strong>=Created, <strong>204</strong>=No Content, <strong>400/401/404</strong>=errors. Always assert on <code>response.ok()</code> or <code>response.status()</code> — non-2xx does NOT auto-fail.'},
+  'lesson-api2':{title:'CHAINING REQUESTS + DATA-DRIVEN + REPORTING',text:'<strong>Chain requests:</strong> Create → Extract ID → GET/Update → Verify (real-world workflows). Use <code>test.step()</code> for readable multi-step tests in HTML reports. <strong>Negative testing:</strong> 404s, 400s, missing auth, invalid payloads — often MORE valuable than happy-path. <strong>Data-driven:</strong> Loop over test data arrays instead of copy-pasting. <strong>Soft assertions:</strong> <code>expect.soft()</code> collects all failures. <strong>Performance checks:</strong> Assert <code>response.time() < 1000</code> for latency validation.'},
   'lesson-ts1':{title:'WHY TYPE EVERYTHING',text:'TypeScript gives you <strong>compile-time safety</strong>. In Playwright tests, typed interfaces for API responses mean your IDE catches wrong field names before the test runs. Use <code>interface</code> for object shapes, <code>type</code> for unions/aliases, and <strong>generics</strong> for reusable utilities.'},
   'lesson-ts2':{title:'ASYNC IS EVERYWHERE',text:'Playwright is entirely async — every page interaction, every API call returns a Promise. <strong>await</strong> pauses execution until the Promise resolves. <code>Promise.all()</code> runs multiple async operations in parallel. Always <code>await</code> or you risk asserting before the action completes.'},
   'lesson-bdd1':{title:'BDD: BEHAVIOUR DRIVEN DEVELOPMENT',text:'BDD bridges the gap between business requirements and test code. <strong>Feature files</strong> (Gherkin) are written in plain English understood by everyone. <code>playwright-bdd</code> generates Playwright specs from them. Tags (<code>@SmokeTest</code>, <code>@Regression</code>) enable targeted test runs.'},
