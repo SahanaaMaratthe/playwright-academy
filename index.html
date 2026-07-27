@@ -320,7 +320,6 @@ pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;ove
       <div class="nav-section-label">Advanced</div>
       <div class="nav-item" onclick="showPanel('lesson-adv1')" id="nav-lesson-adv1"><div class="nav-dot"></div> Fixtures &amp; Hooks</div>
       <div class="nav-item" onclick="showPanel('lesson-adv2')" id="nav-lesson-adv2"><div class="nav-dot"></div> CI/CD Integration</div>
-      <div class="nav-item" onclick="showPanel('lesson-pdf')" id="nav-lesson-pdf"><div class="nav-dot"></div> PDF Concepts <span class="nav-badge badge-new">NEW</span></div>
     </div>
     <div class="nav-section">
       <div class="nav-section-label">Practice</div>
@@ -395,12 +394,6 @@ pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;ove
           <div class="mc-title">Advanced Patterns</div>
           <div class="mc-desc">Fixtures, hooks, parallel runs, reporters, and CI/CD pipeline integration.</div>
           <div class="mc-meta"><span class="mc-tag tag-adv">2 lessons</span> <span>Advanced</span></div>
-        </div>
-        <div class="module-card adv" onclick="showPanel('lesson-pdf')">
-          <div class="mc-icon">📄</div>
-          <div class="mc-title">PDF Concepts</div>
-          <div class="mc-desc">Readable HTML notes for reliability, trace debugging, retries, and network mocking.</div>
-          <div class="mc-meta"><span class="mc-tag tag-adv">1 lesson</span> <span>Readable</span></div>
         </div>
         <div class="module-card" style="cursor:pointer" onclick="showPanel('interview')">
           <div class="mc-icon">🎯</div>
@@ -561,21 +554,7 @@ pre{padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;ove
       <div class="lesson-body" id="adv2-body"></div>
       <div class="lesson-nav">
         <button class="btn btn-ghost" onclick="showPanel('lesson-adv1')">← Back</button>
-        <button class="btn btn-accent" onclick="markDone('lesson-adv2');showPanel('lesson-pdf')">Next: PDF Concepts →</button>
-      </div>
-    </div>
-
-    <!-- LESSON: PDF -->
-    <div class="panel" id="panel-lesson-pdf">
-      <div class="lesson-header">
-        <div class="lesson-breadcrumb"><span onclick="showPanel('home')">Home</span> › Advanced › PDF Concepts</div>
-        <div class="lesson-title">Readable PDF Concepts</div>
-        <div class="lesson-meta"><span class="mc-tag tag-adv">Advanced</span><span>⏱ 8 min</span></div>
-      </div>
-      <div class="lesson-body" id="pdf-body"></div>
-      <div class="lesson-nav">
-        <button class="btn btn-ghost" onclick="showPanel('lesson-adv2')">← Back</button>
-        <button class="btn btn-accent" onclick="markDone('lesson-pdf');showPanel('interview')">→ Interview Prep</button>
+        <button class="btn btn-accent" onclick="markDone('lesson-adv2');showPanel('interview')">→ Interview Prep</button>
       </div>
     </div>
 
@@ -661,7 +640,7 @@ document.addEventListener('DOMContentLoaded', ()=>{
   navItems.forEach(item=>item.addEventListener('click',closeMenu));
 });
 
-const TOTAL_LESSONS = 10;
+const TOTAL_LESSONS = 9;
 function updateProgress(){
   const pct = Math.round((state.done.length/TOTAL_LESSONS)*100);
   document.getElementById('prog-fill').style.width = pct+'%';
@@ -699,7 +678,6 @@ const PANEL_TITLES = {
   'lesson-bdd2':'Step Definitions',
   'lesson-adv1':'Fixtures & Hooks',
   'lesson-adv2':'CI/CD Integration',
-  'lesson-pdf':'Readable PDF Concepts',
   'interview':'Interview Questions',
   'chat':'AI Tutor'
 };
@@ -1156,7 +1134,7 @@ const LESSON_CONCEPTS = {
   'lesson-bdd2':{title:'STEP DEFINITIONS',text:'Step definitions connect Gherkin phrases to TypeScript code. <code>createBdd(test)</code> from <code>playwright-bdd</code> gives you <code>Given/When/Then</code> that have access to Playwright fixtures. Parameter expressions like <code>{string}</code> and <code>{int}</code> extract values from the Gherkin step text automatically.'},
   'lesson-adv1':{title:'FIXTURES: THE PLAYWRIGHT WAY',text:'Fixtures are reusable pieces of test context — a logged-in page, a seeded database, a mocked API. They use the <code>test.extend()</code> pattern. Code before <code>await use()</code> is setup, code after is teardown. Playwright handles cleanup automatically, even on test failure.'},
   'lesson-adv2':{title:'CI/CD INTEGRATION',text:'Playwright tests run headlessly in CI. Key steps: install Node → <code>npm ci</code> → install browsers (<code>npx playwright install</code>) → <strong>run bddgen</strong> → run tests → upload HTML report. Store credentials in CI secrets, never hardcode them. Always upload reports even on failure.'},
-  'lesson-pdf':{title:'PDF CONCEPTS MADE READABLE',text:'This section turns the PDF ideas into practical notes: isolate tests to prevent shared-state issues, use retries sparingly for unstable UI checks, keep traces for failures, and mock network requests with <code>page.route()</code> when you need deterministic test data.'},
+
 };
 
 // ─── INTERVIEW QUESTIONS ──────────────────────────────────────────────────────
@@ -1230,7 +1208,7 @@ function renderContent(lessonId){
     'lesson-api1':'api1','lesson-api2':'api2',
     'lesson-ts1':'ts1','lesson-ts2':'ts2',
     'lesson-bdd1':'bdd1','lesson-bdd2':'bdd2',
-    'lesson-adv1':'adv1','lesson-adv2':'adv2','lesson-pdf':'pdf',
+    'lesson-adv1':'adv1','lesson-adv2':'adv2',
   };
   const key = idMap[lessonId];
   if(!key) return;
